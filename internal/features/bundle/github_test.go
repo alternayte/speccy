@@ -750,7 +750,9 @@ func TestGitHubSource_PublishUpdatesPullRequest(t *testing.T) {
 	gh.refs["main"] = gh.commit(map[string]string{"docs/pay/SPEC.md": mainDoc, "docs/pay/assets/limits.md": "Limits.\n"})
 	srv := httptest.NewServer(gh)
 	defer srv.Close()
-	s.GitHub = func(context.Context, string) (*github.Client, error) { return &github.Client{API: srv.URL, Token: "t"}, nil }
+	s.GitHub = func(context.Context, string) (*github.Client, error) {
+		return &github.Client{API: srv.URL, Token: "t"}, nil
+	}
 	q := s.DB.Queries()
 	src := pgdb.InsertGithubSourceParams{ID: kernel.NewID(), WorkspaceID: s.Workspace, Repo: "acme/specs", Branch: "main", Path: "docs",
 		CreatedBy: "user-1", CreatedAt: time.Now().UTC()}
