@@ -2976,7 +2976,10 @@ type BundleGithub struct {
 	// MovedTo The spec doc that holds this doc on the base branch, after the merge.
 	MovedTo *openapi_types.UUID `json:"moved_to,omitempty"`
 	Path    string              `json:"path"`
-	PrUrl   *string             `json:"pr_url,omitempty"`
+
+	// PrNumber The doc's last Speccy pull request, which Publish adds a commit to while it is open (docs/specs/publish-updates-pull-request.md).
+	PrNumber *int    `json:"pr_number,omitempty"`
+	PrUrl    *string `json:"pr_url,omitempty"`
 
 	// Pull The pull request a pull request source follows (docs/specs/pr-source-and-github-review.md).
 	Pull *PullInfo `json:"pull,omitempty"`
@@ -5862,8 +5865,11 @@ type SetBundleProfileJSONBody struct {
 
 // PublishBundleJSONBody defines parameters for PublishBundle.
 type PublishBundleJSONBody struct {
-	// Message The commit message and pull request title.
+	// Message The commit message, and the title of a new pull request.
 	Message *string `json:"message,omitempty"`
+
+	// NewPullRequest Open a new pull request even when the doc's last Speccy pull request is open. By default, Publish adds a commit to that pull request.
+	NewPullRequest *bool `json:"new_pull_request,omitempty"`
 }
 
 // RequestReviewJSONBody defines parameters for RequestReview.
@@ -6552,7 +6558,7 @@ type ServerInterface interface {
 	// SetBundleProfile Change the profile of the bundle's main doc.
 	// (PUT /docs/{docId}/profile)
 	SetBundleProfile(w http.ResponseWriter, r *http.Request, docId DocId)
-	// PublishBundle Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+	// PublishBundle Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 	// (POST /docs/{docId}/publish)
 	PublishBundle(w http.ResponseWriter, r *http.Request, docId DocId)
 	// GetQuestions Everything that blocks Build Ready and needs a person, in doc order. The questions screen, the TUI and the MCP server read it.
@@ -14614,6 +14620,9 @@ type PublishBundleResponseObject interface {
 type PublishBundle200JSONResponse struct {
 	PrNumber int    `json:"pr_number"`
 	PrUrl    string `json:"pr_url"`
+
+	// Updated True when Publish added a commit to an open pull request, false when it opened a new one.
+	Updated bool `json:"updated"`
 }
 
 func (response PublishBundle200JSONResponse) VisitPublishBundleResponse(w http.ResponseWriter) error {
@@ -18562,7 +18571,7 @@ type StrictServerInterface interface {
 	// SetBundleProfile Change the profile of the bundle's main doc.
 	// (PUT /docs/{docId}/profile)
 	SetBundleProfile(ctx context.Context, request SetBundleProfileRequestObject) (SetBundleProfileResponseObject, error)
-	// PublishBundle Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+	// PublishBundle Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 	// (POST /docs/{docId}/publish)
 	PublishBundle(ctx context.Context, request PublishBundleRequestObject) (PublishBundleResponseObject, error)
 	// GetQuestions Everything that blocks Build Ready and needs a person, in doc order. The questions screen, the TUI and the MCP server read it.

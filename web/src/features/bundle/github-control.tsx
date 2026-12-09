@@ -138,6 +138,11 @@ export function GitHubControl({ bundle, canEdit }: { bundle: SpecDoc; canEdit: b
             <p className="text-ink-2">
               This bundle matches GitHub. An edit here stays unpublished until you open a pull request.
             </p>
+          ) : gh.pr_number ? (
+            <p className="text-ink-2">
+              This bundle has changes that are not on GitHub. Update adds a commit to pull request #{gh.pr_number}.
+              Commits that others made on that pull request come into the draft first.
+            </p>
           ) : (
             <p className="text-ink-2">
               This bundle has changes that are not on GitHub. Publish opens a pull request into {gh.branch}. The branch
@@ -164,7 +169,7 @@ export function GitHubControl({ bundle, canEdit }: { bundle: SpecDoc; canEdit: b
           ) : null}
           {publish.data ? (
             <p className="text-ok">
-              Opened{" "}
+              {publish.data.updated ? "Updated" : "Opened"}{" "}
               <a href={publish.data.pr_url} target="_blank" rel="noreferrer" className="underline">
                 pull request #{publish.data.pr_number}
               </a>
@@ -180,7 +185,9 @@ export function GitHubControl({ bundle, canEdit }: { bundle: SpecDoc; canEdit: b
               }}
             >
               <div>
-                <Label htmlFor="pr-message">Commit message and pull request title</Label>
+                <Label htmlFor="pr-message">
+                  {gh.pr_number ? "Commit message" : "Commit message and pull request title"}
+                </Label>
                 <Input
                   id="pr-message"
                   value={message}
@@ -204,9 +211,28 @@ export function GitHubControl({ bundle, canEdit }: { bundle: SpecDoc; canEdit: b
                 >
                   Discard the changes
                 </Button>
-                <Button type="submit" variant="primary" disabled={publish.isPending}>
-                  {publish.isPending ? "Publishing" : "Open a pull request"}
-                </Button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {gh.pr_number ? (
+                    <Button
+                      onClick={() =>
+                        publish.mutate({
+                          path: { docId: bundle.id },
+                          body: { message: message || undefined, new_pull_request: true },
+                        })
+                      }
+                      disabled={publish.isPending}
+                    >
+                      Open a new pull request
+                    </Button>
+                  ) : null}
+                  <Button type="submit" variant="primary" disabled={publish.isPending}>
+                    {publish.isPending
+                      ? "Publishing"
+                      : gh.pr_number
+                        ? `Update pull request #${gh.pr_number}`
+                        : "Open a pull request"}
+                  </Button>
+                </div>
               </div>
             </form>
           ) : null}

@@ -251,6 +251,8 @@ type Change struct {
 type PullRequest struct {
 	Number int    `json:"number"`
 	URL    string `json:"html_url"`
+	// Head is the commit that Publish put on the pull request's branch.
+	Head string `json:"-"`
 }
 
 // Exists reports whether a file or a folder is at p at a ref.
@@ -394,7 +396,27 @@ func (c *Client) Publish(ctx context.Context, repo, target, base, branch, messag
 	}
 	var pr PullRequest
 	err = c.do(ctx, "POST", repoPath(repo)+"/pulls", map[string]any{"title": title, "head": branch, "base": target, "body": body}, &pr)
+	pr.Head = commit.SHA
 	return pr, err
+}
+
+// CommitOn writes changes as one commit whose parent is head, and moves branch to it. The move
+// is a fast-forward: GitHub refuses it when branch is no longer at head, so a commit someone
+// pushed in between is never lost (docs/specs/publish-updates-pull-request.md).
+func (c *Client) CommitOn(ctx context.Context, repo, branch, head, message string, changes []Change) (string, error) {
+	sha, err := c.commitOn(ctx, repo, head, message, changes)
+	if err != nil {
+		return "", err
+	}
+	if err := c.do(ctx, "PATCH", repoPath(repo)+"/git/refs/heads/"+url.PathEscape(branch), map[string]any{"sha": sha, "force": false}, nil); err != nil {
+		return "", err
+	}
+	return sha, nil
+}
+
+// SetPullBody replaces the description of a pull request.
+func (c *Client) SetPullBody(ctx context.Context, repo string, number int, body string) error {
+	return c.do(ctx, "PATCH", fmt.Sprintf("%s/pulls/%d", repoPath(repo), number), map[string]string{"body": body}, nil)
 }
 
 // User returns the login of the token's account: a check that GitHub accepts the token.
