@@ -164,7 +164,7 @@ Speccy reads each source when it starts and every 5 minutes after that. **Sync**
 
 An edit you make in Speccy to a doc from GitHub is a draft. The GitHub control on the doc shows **Unpublished**. **Open a pull request** puts the changed files on a new branch, `speccy/<bundle>-v<version>-<time>`, and opens a pull request into the source branch. **Discard the changes** takes the text from GitHub again.
 
-After the first pull request, the control shows **Update pull request #N**. It adds a commit with your new edits to the branch of that pull request, so the review and its comments stay in one place. **Open a new pull request** opens a second one instead. When the pull request is closed or merged, Publish opens a new one.
+After the first pull request, the control shows **Update pull request #N**. It adds a commit with your new edits to the branch of that pull request, so the review and its comments stay in one place. **Open a new pull request** opens a second one instead. When someone closes or merges the pull request, the next Publish opens a new one.
 
 Someone can add commits to the branch on GitHub, for example when a reviewer accepts a suggestion. Before an update, Speccy merges those commits into the draft, line by line, as a new version. The history shows "Merged the commits of pull request #N". When the pull request and the draft changed the same lines in different ways, Speccy stops and names the file and the lines. Make those lines match the pull request, or open a new pull request.
 
