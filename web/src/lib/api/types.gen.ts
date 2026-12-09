@@ -1924,6 +1924,10 @@ export type BundleGithub = {
      */
     ahead: boolean;
     pr_url?: string;
+    /**
+     * The doc's last Speccy pull request, which Publish adds a commit to while it is open (docs/specs/publish-updates-pull-request.md).
+     */
+    pr_number?: number;
     pull?: PullInfo;
     /**
      * Why nobody can edit or review the doc any more: its pull request closed, or it merged and another bundle holds the doc on the base branch. Absent when the doc is live.
@@ -7833,9 +7837,13 @@ export type SyncGithubSourceResponse = SyncGithubSourceResponses[keyof SyncGithu
 export type PublishBundleData = {
     body?: {
         /**
-         * The commit message and pull request title.
+         * The commit message, and the title of a new pull request.
          */
         message?: string;
+        /**
+         * Open a new pull request even when the doc's last Speccy pull request is open. By default, Publish adds a commit to that pull request.
+         */
+        new_pull_request?: boolean;
     };
     path: {
         /**
@@ -7858,11 +7866,15 @@ export type PublishBundleError = PublishBundleErrors[keyof PublishBundleErrors];
 
 export type PublishBundleResponses = {
     /**
-     * The pull request.
+     * The pull request. A 409 with code pr_conflict names the lines that the pull request and the draft changed in different ways.
      */
     200: {
         pr_url: string;
         pr_number: number;
+        /**
+         * True when Publish added a commit to an open pull request, false when it opened a new one.
+         */
+        updated: boolean;
     };
 };
 

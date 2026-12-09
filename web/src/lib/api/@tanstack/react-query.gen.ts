@@ -2791,7 +2791,7 @@ export const syncGithubSourceMutation = (options?: Partial<Options<SyncGithubSou
 };
 
 /**
- * Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+ * Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
  */
 export const publishBundleMutation = (options?: Partial<Options<PublishBundleData>>): UseMutationOptions<PublishBundleResponse, PublishBundleError, Options<PublishBundleData>> => {
     const mutationOptions: UseMutationOptions<PublishBundleResponse, PublishBundleError, Options<PublishBundleData>> = {

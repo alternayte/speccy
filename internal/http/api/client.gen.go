@@ -780,14 +780,14 @@ type ClientInterface interface {
 	// Corresponds with PUT /docs/{docId}/profile (the `SetBundleProfile` operationId).
 	SetBundleProfile(ctx context.Context, docId DocId, body SetBundleProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PublishBundleWithBody Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+	// PublishBundleWithBody Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /docs/{docId}/publish (the `PublishBundle` operationId).
 	PublishBundleWithBody(ctx context.Context, docId DocId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PublishBundle Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+	// PublishBundle Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -3445,7 +3445,7 @@ func (c *Client) SetBundleProfile(ctx context.Context, docId DocId, body SetBund
 	return c.Client.Do(req)
 }
 
-// PublishBundleWithBody Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+// PublishBundleWithBody Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 //
 // Takes any type of body and a specified content type.
 //
@@ -3462,7 +3462,7 @@ func (c *Client) PublishBundleWithBody(ctx context.Context, docId DocId, content
 	return c.Client.Do(req)
 }
 
-// PublishBundle Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+// PublishBundle Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -13620,14 +13620,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /docs/{docId}/profile (the `SetBundleProfile` operationId).
 	SetBundleProfileWithResponse(ctx context.Context, docId DocId, body SetBundleProfileJSONRequestBody, reqEditors ...RequestEditorFn) (*SetBundleProfileResponse, error)
 
-	// PublishBundleWithBodyWithResponse Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+	// PublishBundleWithBodyWithResponse Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /docs/{docId}/publish (the `PublishBundle` operationId).
 	PublishBundleWithBodyWithResponse(ctx context.Context, docId DocId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishBundleResponse, error)
 
-	// PublishBundleWithResponse Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+	// PublishBundleWithResponse Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -18402,6 +18402,9 @@ type PublishBundleResponse struct {
 	JSON200 *struct {
 		PrNumber int    `json:"pr_number"`
 		PrUrl    string `json:"pr_url"`
+
+		// Updated True when Publish added a commit to an open pull request, false when it opened a new one.
+		Updated bool `json:"updated"`
 	}
 	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
 	ApplicationproblemJSONDefault *Problem
@@ -18411,6 +18414,9 @@ type PublishBundleResponse struct {
 func (r PublishBundleResponse) GetJSON200() *struct {
 	PrNumber int    `json:"pr_number"`
 	PrUrl    string `json:"pr_url"`
+
+	// Updated True when Publish added a commit to an open pull request, false when it opened a new one.
+	Updated bool `json:"updated"`
 } {
 	return r.JSON200
 }
@@ -24313,7 +24319,7 @@ func (c *ClientWithResponses) SetBundleProfileWithResponse(ctx context.Context, 
 	return ParseSetBundleProfileResponse(rsp)
 }
 
-// PublishBundleWithBodyWithResponse Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+// PublishBundleWithBodyWithResponse Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -24326,7 +24332,7 @@ func (c *ClientWithResponses) PublishBundleWithBodyWithResponse(ctx context.Cont
 	return ParsePublishBundleResponse(rsp)
 }
 
-// PublishBundleWithResponse Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+// PublishBundleWithResponse Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -28742,6 +28748,9 @@ func ParsePublishBundleResponse(rsp *http.Response) (*PublishBundleResponse, err
 		var dest struct {
 			PrNumber int    `json:"pr_number"`
 			PrUrl    string `json:"pr_url"`
+
+			// Updated True when Publish added a commit to an open pull request, false when it opened a new one.
+			Updated bool `json:"updated"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err

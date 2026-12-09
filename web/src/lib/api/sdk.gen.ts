@@ -1286,7 +1286,7 @@ export const publishSourceMapping = <ThrowOnError extends boolean = false>(optio
 export const syncGithubSource = <ThrowOnError extends boolean = false>(options: Options<SyncGithubSourceData, ThrowOnError>): RequestResult<SyncGithubSourceResponses, SyncGithubSourceErrors, ThrowOnError> => (options.client ?? client).post<SyncGithubSourceResponses, SyncGithubSourceErrors, ThrowOnError>({ url: '/github/sources/{sourceId}/sync', ...options });
 
 /**
- * Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+ * Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
  */
 export const publishBundle = <ThrowOnError extends boolean = false>(options: Options<PublishBundleData, ThrowOnError>): RequestResult<PublishBundleResponses, PublishBundleErrors, ThrowOnError> => (options.client ?? client).post<PublishBundleResponses, PublishBundleErrors, ThrowOnError>({
     url: '/docs/{docId}/publish',

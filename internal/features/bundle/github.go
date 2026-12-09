@@ -1,6 +1,7 @@
 package bundle
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -19,6 +20,7 @@ import (
 
 	"github.com/alternayte/speccy/db/dbtype"
 	pgdb "github.com/alternayte/speccy/db/postgres"
+	"github.com/alternayte/speccy/internal/engine/merge3"
 	"github.com/alternayte/speccy/internal/features/version"
 	"github.com/alternayte/speccy/internal/http/api"
 	"github.com/alternayte/speccy/internal/kernel"
@@ -47,10 +49,29 @@ type githubRef struct {
 	Ahead    bool   `json:"ahead,omitempty"`
 	PR       string `json:"pr_url,omitempty"`
 	PRNumber int    `json:"pr_number,omitempty"`
+	// PRBranch is the branch of that pull request, PRHead the commit Speccy last put on it, and
+	// PRVersion the version that commit holds (docs/specs/publish-updates-pull-request.md).
+	PRBranch  string    `json:"pr_branch,omitempty"`
+	PRHead    string    `json:"pr_head,omitempty"`
+	PRVersion uuid.UUID `json:"pr_version_id,omitempty"`
 	// ReadOnly is why nobody can edit or review the doc of a pull request source any more, and
 	// MovedTo the spec doc that holds it on the base branch after a merge.
 	ReadOnly string    `json:"read_only,omitempty"`
 	MovedTo  uuid.UUID `json:"moved_to,omitempty"`
+}
+
+// updatable is the number of the pull request that Publish may add a commit to, or 0. A pull
+// request from before Speccy kept its branch gets a new one.
+func updatable(r githubRef) int {
+	if r.PRBranch == "" || r.PRVersion == uuid.Nil {
+		return 0
+	}
+	return r.PRNumber
+}
+
+// clearPR forgets the pull request: it merged, or the draft it held is gone.
+func (r *githubRef) clearPR() {
+	r.PR, r.PRNumber, r.PRBranch, r.PRHead, r.PRVersion = "", 0, "", "", uuid.Nil
 }
 
 // GitHubState is what the app shows of a GitHub bundle.
@@ -58,6 +79,8 @@ type GitHubState struct {
 	Repo, Branch, Path string
 	Draft, Ahead       bool
 	PR                 string
+	// PRNumber is the pull request Publish adds a commit to, or 0.
+	PRNumber int
 	// Pull is the pull request a pull request source follows, or nil.
 	Pull     *api.PullInfo
 	ReadOnly string
@@ -76,7 +99,7 @@ func GitHubStateOf(ctx context.Context, q store.Querier, b pgdb.SpecDoc) (GitHub
 		return GitHubState{}, false
 	}
 	return GitHubState{Repo: src.Repo, Branch: src.Branch, Path: src.Path, Draft: b.CurrentVersionID.UUID != ref.Published,
-		Ahead: ref.Ahead, PR: ref.PR, Pull: pullInfo(src), ReadOnly: ref.ReadOnly, MovedTo: ref.MovedTo}, true
+		Ahead: ref.Ahead, PR: ref.PR, PRNumber: updatable(ref), Pull: pullInfo(src), ReadOnly: ref.ReadOnly, MovedTo: ref.MovedTo}, true
 }
 
 // blobCache keeps GitHub blobs by their SHA, so a sync fetches only new content.
@@ -443,7 +466,8 @@ func (s *Service) applyGitHubScan(ctx context.Context, src pgdb.GithubSource, co
 				if err != nil {
 					return err
 				}
-				ref.Published, ref.Commit, ref.Ahead, ref.PR, ref.PRNumber = v.ID, commit, false, "", 0
+				ref.Published, ref.Commit, ref.Ahead = v.ID, commit, false
+				ref.clearPR()
 			} else {
 				current, err := version.Files(ctx, q, b.CurrentVersionID.UUID)
 				if err != nil {
@@ -456,7 +480,8 @@ func (s *Service) applyGitHubScan(ctx context.Context, src pgdb.GithubSource, co
 				switch {
 				case sameFiles(current, fb.Files):
 					// The draft reached GitHub, for example through its pull request.
-					ref.Published, ref.Commit, ref.Ahead, ref.PR, ref.PRNumber = b.CurrentVersionID.UUID, commit, false, "", 0
+					ref.Published, ref.Commit, ref.Ahead = b.CurrentVersionID.UUID, commit, false
+					ref.clearPR()
 				case !sameFiles(published, fb.Files):
 					ref.Ahead = true
 				}
@@ -540,70 +565,259 @@ func sameFiles(a, b []source.File) bool {
 
 var branchUnsafe = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-// Publish commits the bundle's draft to a new branch and opens a pull request into the
-// source branch (REQ-123). The source branch itself never changes here.
-func (s *Service) Publish(ctx context.Context, id uuid.UUID, by, message string) (github.PullRequest, error) {
+// Publish puts the bundle's draft on GitHub (REQ-123). When the doc's last Speccy pull request
+// is open, and newPR is false, it adds a commit to that pull request's branch. Otherwise it
+// commits to a new branch and opens a pull request into the source branch. The source branch
+// itself never changes here. updated says which of the two happened.
+func (s *Service) Publish(ctx context.Context, id uuid.UUID, by, message string, newPR bool) (pr github.PullRequest, updated bool, err error) {
 	q := s.DB.Queries()
 	b, err := version.Bundle(ctx, q, s.Workspace, id)
 	if err != nil {
-		return github.PullRequest{}, err
+		return pr, false, err
 	}
 	if b.SourceKind != KindGitHub {
-		return github.PullRequest{}, kernel.Invalid("not_github", "Only a bundle from GitHub is published as a pull request.")
+		return pr, false, kernel.Invalid("not_github", "Only a bundle from GitHub is published as a pull request.")
 	}
 	var ref githubRef
 	_ = json.Unmarshal(b.SourceRef, &ref)
 	if b.CurrentVersionID.UUID == ref.Published {
-		return github.PullRequest{}, kernel.Invalid("no_draft", "The bundle has no changes since it came from GitHub. Edit it first.")
+		return pr, false, kernel.Invalid("no_draft", "The bundle has no changes since it came from GitHub. Edit it first.")
 	}
 	src, err := q.GetGithubSource(ctx, pgdb.GetGithubSourceParams{WorkspaceID: s.Workspace, ID: ref.Source})
 	if err != nil {
-		return github.PullRequest{}, err
+		return pr, false, err
 	}
 	c, err := s.githubAs(ctx, src.ApiUrl)
 	if err != nil {
-		return github.PullRequest{}, err
-	}
-	current, err := version.Files(ctx, q, b.CurrentVersionID.UUID)
-	if err != nil {
-		return github.PullRequest{}, err
-	}
-	published, err := version.Files(ctx, q, ref.Published)
-	if err != nil {
-		return github.PullRequest{}, err
-	}
-	changes := diffChanges(ref.Dir, b.DocPath, published, current)
-	v, err := q.GetVersion(ctx, pgdb.GetVersionParams{SpecDocID: b.ID, ID: b.CurrentVersionID.UUID})
-	if err != nil {
-		return github.PullRequest{}, err
+		return pr, false, err
 	}
 	if strings.TrimSpace(message) == "" {
 		message = "Update " + b.Title
 	}
-	branch := fmt.Sprintf("speccy/%s-v%d-%s", strings.Trim(branchUnsafe.ReplaceAllString(b.Slug, "-"), "-"), v.Number, time.Now().UTC().Format("20060102150405"))
-	body := fmt.Sprintf("Published from Speccy: %s, version %d, by %s.\n\nFiles: %s.", b.Title, v.Number, by, changedPaths(changes))
-	pr, err := c.Publish(ctx, src.Repo, src.Branch, ref.Commit, branch, message, message, body, changes)
-	if err != nil {
-		return pr, kernel.Invalid("publish_failed", "The pull request was not opened: %s.", strings.TrimSuffix(err.Error(), "."))
+	if !newPR && updatable(ref) != 0 {
+		info, err := c.PullRequest(ctx, src.Repo, ref.PRNumber)
+		if err != nil {
+			return pr, false, kernel.Invalid("publish_failed", "Speccy cannot read pull request #%d: %s.", ref.PRNumber, strings.TrimSuffix(err.Error(), "."))
+		}
+		if info.State == "open" {
+			pr, err := s.updatePull(ctx, c, src, b, ref, info, by, message)
+			return pr, err == nil, err
+		}
 	}
-	ref.PR, ref.PRNumber = pr.URL, pr.Number
+	current, err := version.Files(ctx, q, b.CurrentVersionID.UUID)
+	if err != nil {
+		return pr, false, err
+	}
+	published, err := version.Files(ctx, q, ref.Published)
+	if err != nil {
+		return pr, false, err
+	}
+	changes := diffChanges(ref.Dir, b.DocPath, published, current)
+	v, err := q.GetVersion(ctx, pgdb.GetVersionParams{SpecDocID: b.ID, ID: b.CurrentVersionID.UUID})
+	if err != nil {
+		return pr, false, err
+	}
+	branch := fmt.Sprintf("speccy/%s-v%d-%s", strings.Trim(branchUnsafe.ReplaceAllString(b.Slug, "-"), "-"), v.Number, time.Now().UTC().Format("20060102150405"))
+	pr, err = c.Publish(ctx, src.Repo, src.Branch, ref.Commit, branch, message, message, pullBody(b.Title, v.Number, by, changes), changes)
+	if err != nil {
+		return pr, false, kernel.Invalid("publish_failed", "The pull request was not opened: %s.", strings.TrimSuffix(err.Error(), "."))
+	}
+	ref.PR, ref.PRNumber, ref.PRBranch, ref.PRHead, ref.PRVersion = pr.URL, pr.Number, branch, pr.Head, v.ID
+	return pr, false, s.setRef(ctx, q, b.ID, ref)
+}
+
+func pullBody(title string, number int64, by string, changes []github.Change) string {
+	return fmt.Sprintf("Published from Speccy: %s, version %d, by %s.\n\nFiles: %s.", title, number, by, changedPaths(changes))
+}
+
+func (s *Service) setRef(ctx context.Context, q store.Querier, id uuid.UUID, ref githubRef) error {
 	raw, _ := json.Marshal(ref)
-	if err := q.SetSpecDocSourceRef(ctx, pgdb.SetSpecDocSourceRefParams{ID: b.ID, SourceRef: dbtype.JSON(raw), UpdatedAt: time.Now().UTC()}); err != nil {
+	return q.SetSpecDocSourceRef(ctx, pgdb.SetSpecDocSourceRefParams{ID: id, SourceRef: dbtype.JSON(raw), UpdatedAt: time.Now().UTC()})
+}
+
+// updatePull adds a commit with the draft to the open pull request's branch. Commits that
+// someone else put on the branch since Speccy's last push are merged into the draft first, as
+// a new version; lines changed both ways stop the publish
+// (docs/specs/publish-updates-pull-request.md).
+func (s *Service) updatePull(ctx context.Context, c *github.Client, src pgdb.GithubSource, b pgdb.SpecDoc, ref githubRef, info github.PRInfo, by, message string) (github.PullRequest, error) {
+	q := s.DB.Queries()
+	pr := github.PullRequest{Number: ref.PRNumber, URL: ref.PR}
+	current, err := version.Files(ctx, q, b.CurrentVersionID.UUID)
+	if err != nil {
 		return pr, err
 	}
+	pushed, err := version.Files(ctx, q, ref.PRVersion)
+	if err != nil {
+		return pr, err
+	}
+	target, onBranch, currentID := current, pushed, b.CurrentVersionID.UUID
+	if info.HeadSHA != ref.PRHead {
+		if onBranch, err = s.branchFiles(ctx, c, src.Repo, info.HeadSHA, ref.Dir, b.DocPath, pushed, current); err != nil {
+			return pr, kernel.Invalid("publish_failed", "Speccy cannot read pull request #%d: %s.", ref.PRNumber, strings.TrimSuffix(err.Error(), "."))
+		}
+		merged, conflicts := mergeFiles(pushed, onBranch, current)
+		if len(conflicts) > 0 {
+			return pr, kernel.Conflict("pr_conflict", "Pull request #%d and this draft changed the same lines: %s. Make those lines match the pull request, or open a new pull request.",
+				ref.PRNumber, strings.Join(conflicts, "; "))
+		}
+		if !sameFiles(merged, current) {
+			v, err := s.recordMerge(ctx, b, merged, ref.PRNumber)
+			if err != nil {
+				return pr, err
+			}
+			target, currentID = merged, v.ID
+		}
+	}
+	changes := diffChanges(ref.Dir, b.DocPath, onBranch, target)
+	if len(changes) == 0 {
+		if info.HeadSHA == ref.PRHead {
+			return pr, kernel.Invalid("no_new_changes", "Pull request #%d already holds this draft. Edit the doc first.", ref.PRNumber)
+		}
+		// The draft took in the pull request's commits and adds nothing to them.
+		ref.PRHead, ref.PRVersion = info.HeadSHA, currentID
+		return pr, s.setRef(ctx, q, b.ID, ref)
+	}
+	sha, err := c.CommitOn(ctx, src.Repo, ref.PRBranch, info.HeadSHA, message, changes)
+	if err != nil {
+		return pr, kernel.Invalid("publish_failed", "Pull request #%d was not updated: %s. Publish again.", ref.PRNumber, strings.TrimSuffix(err.Error(), "."))
+	}
+	ref.PRHead, ref.PRVersion = sha, currentID
+	if err := s.setRef(ctx, q, b.ID, ref); err != nil {
+		return pr, err
+	}
+	v, err := q.GetVersion(ctx, pgdb.GetVersionParams{SpecDocID: b.ID, ID: currentID})
+	if err != nil {
+		return pr, err
+	}
+	published, err := version.Files(ctx, q, ref.Published)
+	if err != nil {
+		return pr, err
+	}
+	// The description names every file the pull request changes, as a new one does. A failed
+	// edit of the description leaves the commit in place.
+	_ = c.SetPullBody(ctx, src.Repo, ref.PRNumber, pullBody(b.Title, v.Number, by, diffChanges(ref.Dir, b.DocPath, published, target)))
+	pr.Head = sha
 	return pr, nil
+}
+
+// branchFiles reads, at commit head, each file of the bundle that Speccy pushed or holds now.
+// A file the branch does not have is left out. Carried files stay as Speccy holds them.
+func (s *Service) branchFiles(ctx context.Context, c *github.Client, repo, head, dir, mainDoc string, pushed, current []source.File) ([]source.File, error) {
+	seen := map[string]bool{}
+	var out []source.File
+	for _, set := range [][]source.File{pushed, current} {
+		for _, f := range set {
+			if seen[f.Path] || f.Carried() {
+				continue
+			}
+			seen[f.Path] = true
+			content, ok, err := c.FileAt(ctx, repo, head, repoPathOf(dir, mainDoc, f.Path))
+			if err != nil {
+				return nil, err
+			}
+			if ok {
+				g := f
+				g.Content = content
+				out = append(out, g)
+			}
+		}
+	}
+	return out, nil
+}
+
+// mergeFiles merges the branch and the draft against what Speccy last pushed, file by file. It
+// returns each conflict as "<path> line(s) <range>".
+func mergeFiles(base, branch, draft []source.File) ([]source.File, []string) {
+	index := func(fs []source.File) map[string]source.File {
+		m := map[string]source.File{}
+		for _, f := range fs {
+			m[f.Path] = f
+		}
+		return m
+	}
+	bm, brm, dm := index(base), index(branch), index(draft)
+	paths := map[string]bool{}
+	for _, m := range []map[string]source.File{bm, brm, dm} {
+		for p := range m {
+			paths[p] = true
+		}
+	}
+	sorted := make([]string, 0, len(paths))
+	for p := range paths {
+		sorted = append(sorted, p)
+	}
+	sort.Strings(sorted)
+	var out []source.File
+	var conflicts []string
+	for _, p := range sorted {
+		bf, inBase := bm[p]
+		rf, inBranch := brm[p]
+		df, inDraft := dm[p]
+		if inDraft && df.Carried() {
+			out = append(out, df)
+			continue
+		}
+		same := func(a source.File, aok bool, b source.File, bok bool) bool {
+			return aok == bok && (!aok || bytes.Equal(a.Content, b.Content))
+		}
+		switch {
+		case same(rf, inBranch, bf, inBase): // only the draft changed it
+			if inDraft {
+				out = append(out, df)
+			}
+		case same(df, inDraft, bf, inBase) || same(df, inDraft, rf, inBranch): // only the branch changed it
+			if inBranch {
+				out = append(out, rf)
+			}
+		case !inBase || !inBranch || !inDraft:
+			conflicts = append(conflicts, p+" (added or deleted on one side, changed on the other)")
+		default:
+			text, cs := merge3.Merge(string(bf.Content), string(df.Content), string(rf.Content))
+			if len(cs) > 0 {
+				for _, c := range cs {
+					if c.Start == c.End {
+						conflicts = append(conflicts, fmt.Sprintf("%s line %d", p, c.Start))
+					} else {
+						conflicts = append(conflicts, fmt.Sprintf("%s lines %d–%d", p, c.Start, c.End))
+					}
+				}
+				continue
+			}
+			g := df
+			g.Content = []byte(text)
+			out = append(out, g)
+		}
+	}
+	return out, conflicts
+}
+
+// recordMerge records the merged files as a new version of the doc.
+func (s *Service) recordMerge(ctx context.Context, b pgdb.SpecDoc, files []source.File, number int) (pgdb.Version, error) {
+	main, err := s.mainDoc(b, files)
+	if err != nil {
+		return pgdb.Version{}, err
+	}
+	var v pgdb.Version
+	s.mu.Lock()
+	err = s.DB.InTx(ctx, func(tx store.Tx) error {
+		var err error
+		v, _, err = version.Record(ctx, tx, version.Change{Bundle: b, Files: files, Title: s.title(main, b.Slug),
+			Profile: main.Frontmatter.Type, MainDoc: main.Path, CreatedBy: GitHubUser,
+			Message: fmt.Sprintf("Merged the commits of pull request #%d", number)})
+		return err
+	})
+	s.mu.Unlock()
+	if err != nil {
+		return v, err
+	}
+	return v, s.afterChange(ctx)
 }
 
 // diffChanges lists the files that differ between two versions, as repo paths. The sidecar is
 // the one file that does not sit under the bundle's folder: it goes to the root of the repo,
 // under the main doc's repo path (DEC-009).
 func diffChanges(dir, mainDoc string, from, to []source.File) []github.Change {
-	repoPath := func(p string) string {
-		if p == source.SidecarPath(mainDoc) {
-			return source.SidecarPath(path.Join(dir, mainDoc))
-		}
-		return path.Join(dir, p)
-	}
+	repoPath := func(p string) string { return repoPathOf(dir, mainDoc, p) }
 	old := map[string]string{}
 	for _, f := range from {
 		old[f.Path] = version.Hash(f.Content)
@@ -632,6 +846,14 @@ func diffChanges(dir, mainDoc string, from, to []source.File) []github.Change {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out
+}
+
+// repoPathOf is the repo path of a bundle file. The sidecar sits at the root of the repo.
+func repoPathOf(dir, mainDoc, p string) string {
+	if p == source.SidecarPath(mainDoc) {
+		return source.SidecarPath(path.Join(dir, mainDoc))
+	}
+	return path.Join(dir, p)
 }
 
 func changedPaths(cs []github.Change) string {
@@ -671,7 +893,8 @@ func (s *Service) DiscardDraft(ctx context.Context, id uuid.UUID, by string) (pg
 			Profile: main.Frontmatter.Type, MainDoc: main.Path, CreatedBy: by, Message: "Discarded the draft"}); err != nil {
 			return err
 		}
-		ref.Published, ref.PR, ref.PRNumber = v.ID, "", 0
+		ref.Published = v.ID
+		ref.clearPR()
 		raw, _ := json.Marshal(ref)
 		return tx.Queries().SetSpecDocSourceRef(ctx, pgdb.SetSpecDocSourceRefParams{ID: b.ID, SourceRef: dbtype.JSON(raw), UpdatedAt: time.Now().UTC()})
 	})

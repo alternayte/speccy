@@ -3181,7 +3181,7 @@ paths:
       - $ref: "#/components/parameters/DocId"
     post:
       operationId: publishBundle
-      summary: Publish the draft of a GitHub bundle as a branch, a commit, and a pull request (REQ-123).
+      summary: Publish the draft of a GitHub bundle as a commit on the doc's open Speccy pull request, or on a new branch with a new pull request (REQ-123).
       requestBody:
         required: false
         content:
@@ -3191,20 +3191,26 @@ paths:
               properties:
                 message:
                   type: string
-                  description: The commit message and pull request title.
+                  description: The commit message, and the title of a new pull request.
+                new_pull_request:
+                  type: boolean
+                  description: Open a new pull request even when the doc's last Speccy pull request is open. By default, Publish adds a commit to that pull request.
       responses:
         "200":
-          description: The pull request.
+          description: The pull request. A 409 with code pr_conflict names the lines that the pull request and the draft changed in different ways.
           content:
             application/json:
               schema:
                 type: object
-                required: [pr_url, pr_number]
+                required: [pr_url, pr_number, updated]
                 properties:
                   pr_url:
                     type: string
                   pr_number:
                     type: integer
+                  updated:
+                    type: boolean
+                    description: True when Publish added a commit to an open pull request, false when it opened a new one.
         default:
           $ref: "#/components/responses/Problem"
 
@@ -6388,6 +6394,9 @@ components:
           description: GitHub changed after the draft started.
         pr_url:
           type: string
+        pr_number:
+          type: integer
+          description: The doc's last Speccy pull request, which Publish adds a commit to while it is open (docs/specs/publish-updates-pull-request.md).
         pull:
           $ref: "#/components/schemas/PullInfo"
         read_only:

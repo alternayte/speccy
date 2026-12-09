@@ -36,6 +36,8 @@ type fakeGitHub struct {
 	blobs   map[string]string            // sha → content
 	trees   map[string]map[string]string // tree sha → path → content
 	pulls   []map[string]any
+	parents map[string]string // commit → parent, for the commits Speccy writes
+	closed  map[int]bool
 }
 
 func sha(s string) string {
@@ -72,7 +74,11 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		send(map[string]string{"default_branch": "main"})
 	case strings.HasPrefix(p, "/contents/") && r.Method == "GET":
 		name, _ := url.PathUnescape(strings.TrimPrefix(p, "/contents/"))
-		files := f.commits[f.refs[r.URL.Query().Get("ref")]]
+		ref := r.URL.Query().Get("ref")
+		files, ok := f.commits[f.refs[ref]]
+		if !ok {
+			files = f.commits[ref]
+		}
 		content, ok := files[name]
 		if !ok {
 			http.NotFound(w, r)
@@ -128,10 +134,14 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		send(map[string]string{"sha": id})
 	case p == "/git/commits" && r.Method == "POST":
 		var in struct {
-			Tree string `json:"tree"`
+			Tree    string   `json:"tree"`
+			Parents []string `json:"parents"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		id := sha(fmt.Sprint("newcommit", len(f.commits)))
+		if f.parents != nil && len(in.Parents) == 1 {
+			f.parents[id] = in.Parents[0]
+		}
 		f.commits[id] = f.trees[in.Tree]
 		f.trees[sha("tree"+id)] = f.trees[in.Tree]
 		send(map[string]string{"sha": id})
@@ -141,6 +151,43 @@ func (f *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.refs[strings.TrimPrefix(in.Ref, "refs/heads/")] = in.SHA
 		w.WriteHeader(201)
 		send(map[string]string{})
+	case strings.HasPrefix(p, "/git/refs/heads/") && r.Method == "PATCH":
+		branch := strings.TrimPrefix(p, "/git/refs/heads/")
+		var in struct {
+			SHA   string `json:"sha"`
+			Force bool   `json:"force"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if !in.Force && f.parents[in.SHA] != f.refs[branch] {
+			w.WriteHeader(422)
+			send(map[string]string{"message": "Update is not a fast forward"})
+			return
+		}
+		f.refs[branch] = in.SHA
+		send(map[string]string{})
+	case strings.HasPrefix(p, "/pulls/"):
+		var n int
+		_, _ = fmt.Sscanf(strings.TrimPrefix(p, "/pulls/"), "%d", &n)
+		if n < 1 || n > len(f.pulls) {
+			http.NotFound(w, r)
+			return
+		}
+		pull := f.pulls[n-1]
+		if r.Method == "PATCH" {
+			var in map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			pull["body"] = in["body"]
+			send(map[string]string{})
+			return
+		}
+		state := "open"
+		if f.closed[n] {
+			state = "closed"
+		}
+		head := pull["head"].(string)
+		send(map[string]any{"number": n, "state": state, "html_url": fmt.Sprintf("https://github.com/acme/specs/pull/%d", n),
+			"head": map[string]any{"ref": head, "sha": f.refs[head], "repo": map[string]string{"full_name": "acme/specs"}},
+			"base": map[string]string{"ref": pull["base"].(string)}})
 	case p == "/pulls" && r.Method == "POST":
 		var in map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&in)
@@ -211,7 +258,7 @@ func TestGitHubSource_DraftAndPublish(t *testing.T) {
 			}
 
 			base := gh.refs["main"]
-			pr, err := s.Publish(ctx, b.ID, "ada@example.com", "Say how many retries")
+			pr, _, err := s.Publish(ctx, b.ID, "ada@example.com", "Say how many retries", false)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -690,4 +737,129 @@ func TestGitHubSource_CarriesRepoFiles(t *testing.T) {
 	if !strings.Contains(string(v.Refs), `"../../config/prod-keys.yaml","state":"ignored"`) {
 		t.Errorf("refs %s, want the keys file refused as ignored", v.Refs)
 	}
+}
+
+// #189: Publish adds a commit to the doc's open Speccy pull request. Commits someone else put on
+// its branch merge into the draft first; lines changed both ways stop the publish; a closed
+// pull request gets a new one.
+func TestGitHubSource_PublishUpdatesPullRequest(t *testing.T) {
+	ctx := context.Background()
+	s := services()[0].open(t)
+	gh := &fakeGitHub{refs: map[string]string{}, commits: map[string]map[string]string{}, blobs: map[string]string{}, trees: map[string]map[string]string{},
+		parents: map[string]string{}, closed: map[int]bool{}}
+	gh.refs["main"] = gh.commit(map[string]string{"docs/pay/SPEC.md": mainDoc, "docs/pay/assets/limits.md": "Limits.\n"})
+	srv := httptest.NewServer(gh)
+	defer srv.Close()
+	s.GitHub = func(context.Context, string) (*github.Client, error) {
+		return &github.Client{API: srv.URL, Token: "t"}, nil
+	}
+	q := s.DB.Queries()
+	src := pgdb.InsertGithubSourceParams{ID: kernel.NewID(), WorkspaceID: s.Workspace, Repo: "acme/specs", Branch: "main", Path: "docs",
+		CreatedBy: "user-1", CreatedAt: time.Now().UTC()}
+	if err := q.InsertGithubSource(ctx, src); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SyncSource(ctx, src.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	doc := func() pgdb.SpecDoc {
+		b, err := q.GetSpecDocBySlug(ctx, pgdb.GetSpecDocBySlugParams{WorkspaceID: s.Workspace, Slug: "docs/pay"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	text := mainDoc
+	edit := func(old, new string) {
+		t.Helper()
+		b := doc()
+		if !strings.Contains(text, old) {
+			t.Fatalf("the doc has no %q", old)
+		}
+		text = strings.Replace(text, old, new, 1)
+		if _, _, err := s.Change(ctx, b.ID, b.CurrentVersionID.UUID, source.Op{Kind: source.OpWrite, Path: "SPEC.md", Content: []byte(text)}, "user-1", "Edit"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	onBranch := func(pr int) string {
+		gh.mu.Lock()
+		defer gh.mu.Unlock()
+		return gh.commits[gh.refs[gh.pulls[pr-1]["head"].(string)]]["docs/pay/SPEC.md"]
+	}
+	// A reviewer commits on the branch, as an accepted suggestion does.
+	suggest := func(pr int, old, new string) {
+		gh.mu.Lock()
+		defer gh.mu.Unlock()
+		head := gh.pulls[pr-1]["head"].(string)
+		files := map[string]string{}
+		for k, v := range gh.commits[gh.refs[head]] {
+			files[k] = v
+		}
+		files["docs/pay/SPEC.md"] = strings.Replace(files["docs/pay/SPEC.md"], old, new, 1)
+		id := gh.commit(files)
+		gh.parents[id] = gh.refs[head]
+		gh.refs[head] = id
+	}
+
+	edit("Retries.", "Retries, three times.")
+	pr, updated, err := s.Publish(ctx, doc().ID, "ada@example.com", "", false)
+	if err != nil || updated || pr.Number != 1 {
+		t.Fatalf("first publish: pr %d, updated %v, err %v", pr.Number, updated, err)
+	}
+
+	// A second edit goes to the same pull request.
+	edit("# Payments", "# Payment service")
+	pr, updated, err = s.Publish(ctx, doc().ID, "ada@example.com", "", false)
+	if err != nil || !updated || pr.Number != 1 || len(gh.pulls) != 1 || onBranch(1) != text {
+		t.Fatalf("update: pr %d, updated %v, err %v, pulls %d, branch %q", pr.Number, updated, err, len(gh.pulls), onBranch(1))
+	}
+	if _, _, err := s.Publish(ctx, doc().ID, "ada@example.com", "", false); !hasCode(err, "no_new_changes") {
+		t.Fatalf("publish with no edit: %v", err)
+	}
+
+	// A suggestion on another line merges into the draft, and the update holds both.
+	suggest(1, "three times", "three times, with backoff")
+	edit("# Payment service", "# Payment gateway")
+	if _, updated, err = s.Publish(ctx, doc().ID, "ada@example.com", "", false); err != nil || !updated {
+		t.Fatalf("update after a suggestion: %v", err)
+	}
+	want := strings.Replace(text, "three times", "three times, with backoff", 1)
+	if got := onBranch(1); got != want {
+		t.Fatalf("the branch has\n%s\nwant\n%s", got, want)
+	}
+	files, _ := version.Files(ctx, q, doc().CurrentVersionID.UUID)
+	for _, f := range files {
+		if f.Path == "SPEC.md" && string(f.Content) != want {
+			t.Fatalf("the draft lacks the suggestion:\n%s", f.Content)
+		}
+	}
+	text = want
+
+	// The same line changed both ways stops the publish and pushes nothing.
+	suggest(1, "# Payment gateway", "# Card payments")
+	edit("# Payment gateway", "# Payments API")
+	before := onBranch(1)
+	if _, _, err := s.Publish(ctx, doc().ID, "ada@example.com", "", false); !hasCode(err, "pr_conflict") || !strings.Contains(err.Error(), "SPEC.md line") {
+		t.Fatalf("conflict: %v", err)
+	}
+	if onBranch(1) != before {
+		t.Fatal("a conflict pushed a commit")
+	}
+
+	// A new pull request on request, and after the last one closed.
+	if pr, updated, err = s.Publish(ctx, doc().ID, "ada@example.com", "", true); err != nil || updated || pr.Number != 2 {
+		t.Fatalf("new pull request: pr %d, updated %v, err %v", pr.Number, updated, err)
+	}
+	gh.mu.Lock()
+	gh.closed[2] = true
+	gh.mu.Unlock()
+	edit("# Payments API", "# Payments API v2")
+	if pr, updated, err = s.Publish(ctx, doc().ID, "ada@example.com", "", false); err != nil || updated || pr.Number != 3 {
+		t.Fatalf("after a close: pr %d, updated %v, err %v", pr.Number, updated, err)
+	}
+}
+
+func hasCode(err error, code string) bool {
+	ke, ok := kernel.AsError(err)
+	return ok && ke.Code == code
 }

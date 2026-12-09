@@ -51,6 +51,9 @@ func toAPI(ctx context.Context, q store.Querier, b pgdb.SpecDoc) (api.SpecDoc, e
 		if gh.PR != "" {
 			out.Github.PrUrl = &gh.PR
 		}
+		if gh.PRNumber != 0 {
+			out.Github.PrNumber = &gh.PRNumber
+		}
 		if gh.ReadOnly != "" {
 			out.Github.ReadOnly = &gh.ReadOnly
 		}

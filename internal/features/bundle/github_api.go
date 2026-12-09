@@ -377,11 +377,12 @@ func (a *API) PublishBundle(ctx context.Context, req api.PublishBundleRequestObj
 	if by == "" {
 		by = kernel.ActorFrom(ctx).UserID
 	}
-	pr, err := a.Service.Publish(ctx, req.DocId, by, msg)
+	newPR := req.Body != nil && req.Body.NewPullRequest != nil && *req.Body.NewPullRequest
+	pr, updated, err := a.Service.Publish(ctx, req.DocId, by, msg, newPR)
 	if err != nil {
 		return nil, err
 	}
-	return api.PublishBundle200JSONResponse{PrUrl: pr.URL, PrNumber: pr.Number}, nil
+	return api.PublishBundle200JSONResponse{PrUrl: pr.URL, PrNumber: pr.Number, Updated: updated}, nil
 }
 
 // DiscardDraft drops a GitHub bundle's draft.
