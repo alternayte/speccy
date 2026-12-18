@@ -1,7 +1,10 @@
 package review
 
 import (
+	"context"
 	"strings"
+
+	pgdb "github.com/alternayte/speccy/db/postgres"
 
 	"github.com/alternayte/speccy/internal/kernel"
 	"github.com/alternayte/speccy/internal/source"
@@ -54,4 +57,14 @@ func InferSize(main []byte, links int) kernel.Size {
 		return kernel.App
 	}
 	return kernel.Feature
+}
+
+// Size is the size of a bundle's main doc with the text main, as a review reads it.
+func (s *Service) Size(ctx context.Context, b pgdb.SpecDoc, main []byte) kernel.Size {
+	repo, err := s.repoConfig(ctx, b)
+	if err != nil {
+		repo = source.RepoConfig{}
+	}
+	sz, _, _ := DocSize(repo, mainDocPath(b, nil), main)
+	return sz
 }

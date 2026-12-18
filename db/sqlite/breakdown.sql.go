@@ -46,8 +46,38 @@ func (q *Queries) DeleteBreakdownProposalsBefore(ctx context.Context, arg Delete
 	return err
 }
 
+const deleteLinearSite = `-- name: DeleteLinearSite :exec
+DELETE FROM linear_site WHERE workspace_id = ?1 AND id = ?2
+`
+
+type DeleteLinearSiteParams struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) DeleteLinearSite(ctx context.Context, arg DeleteLinearSiteParams) error {
+	_, err := q.db.ExecContext(ctx, deleteLinearSite, arg.WorkspaceID, arg.ID)
+	return err
+}
+
+const expireBreakdownTake = `-- name: ExpireBreakdownTake :exec
+DELETE FROM breakdown_take WHERE breakdown_id = ?1 AND item_id = ?2 AND taken_at < ?3
+`
+
+type ExpireBreakdownTakeParams struct {
+	BreakdownID uuid.UUID
+	ItemID      string
+	Cutoff      time.Time
+}
+
+// A claim older than cutoff no longer holds the item.
+func (q *Queries) ExpireBreakdownTake(ctx context.Context, arg ExpireBreakdownTakeParams) error {
+	_, err := q.db.ExecContext(ctx, expireBreakdownTake, arg.BreakdownID, arg.ItemID, arg.Cutoff)
+	return err
+}
+
 const findBreakdownIssue = `-- name: FindBreakdownIssue :many
-SELECT id, workspace_id, spec_doc_id, breakdown_id, kind, item_id, tracker, issue_key, issue_url, issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at FROM breakdown_issue
+SELECT id, workspace_id, spec_doc_id, breakdown_id, kind, item_id, tracker, issue_key, issue_url, issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at, criteria, body_hash, team_id FROM breakdown_issue
 WHERE workspace_id = ?1 AND (issue_key = ?2 OR issue_url = ?2)
 `
 
@@ -82,6 +112,9 @@ func (q *Queries) FindBreakdownIssue(ctx context.Context, arg FindBreakdownIssue
 			&i.TraceIds,
 			&i.PushedBy,
 			&i.CreatedAt,
+			&i.Criteria,
+			&i.BodyHash,
+			&i.TeamID,
 		); err != nil {
 			return nil, err
 		}
@@ -119,7 +152,7 @@ func (q *Queries) FinishBreakdownProposal(ctx context.Context, arg FinishBreakdo
 }
 
 const getBreakdown = `-- name: GetBreakdown :one
-SELECT id, workspace_id, spec_doc_id, version_id, verdict, acknowledged, revision, body, created_by, created_at, updated_at FROM breakdown WHERE workspace_id = ?1 AND spec_doc_id = ?2
+SELECT id, workspace_id, spec_doc_id, version_id, verdict, acknowledged, revision, body, created_by, created_at, updated_at, push_started_at FROM breakdown WHERE workspace_id = ?1 AND spec_doc_id = ?2
 `
 
 type GetBreakdownParams struct {
@@ -142,12 +175,13 @@ func (q *Queries) GetBreakdown(ctx context.Context, arg GetBreakdownParams) (Bre
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PushStartedAt,
 	)
 	return i, err
 }
 
 const getBreakdownByID = `-- name: GetBreakdownByID :one
-SELECT id, workspace_id, spec_doc_id, version_id, verdict, acknowledged, revision, body, created_by, created_at, updated_at FROM breakdown WHERE workspace_id = ?1 AND id = ?2
+SELECT id, workspace_id, spec_doc_id, version_id, verdict, acknowledged, revision, body, created_by, created_at, updated_at, push_started_at FROM breakdown WHERE workspace_id = ?1 AND id = ?2
 `
 
 type GetBreakdownByIDParams struct {
@@ -170,12 +204,13 @@ func (q *Queries) GetBreakdownByID(ctx context.Context, arg GetBreakdownByIDPara
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PushStartedAt,
 	)
 	return i, err
 }
 
 const getBreakdownProposal = `-- name: GetBreakdownProposal :one
-SELECT id, workspace_id, spec_doc_id, status, acknowledged, error, created_by, created_at, finished_at FROM breakdown_proposal WHERE workspace_id = ?1 AND id = ?2
+SELECT id, workspace_id, spec_doc_id, status, acknowledged, error, created_by, created_at, finished_at, kind FROM breakdown_proposal WHERE workspace_id = ?1 AND id = ?2
 `
 
 type GetBreakdownProposalParams struct {
@@ -196,6 +231,35 @@ func (q *Queries) GetBreakdownProposal(ctx context.Context, arg GetBreakdownProp
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.Kind,
+	)
+	return i, err
+}
+
+const getLinearSite = `-- name: GetLinearSite :one
+SELECT id, workspace_id, org_id, name, url_key, key_encrypted, key_last4, default_team, team_map, site_labels, created_at FROM linear_site WHERE workspace_id = ?1 AND id = ?2
+`
+
+type GetLinearSiteParams struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) GetLinearSite(ctx context.Context, arg GetLinearSiteParams) (LinearSite, error) {
+	row := q.db.QueryRowContext(ctx, getLinearSite, arg.WorkspaceID, arg.ID)
+	var i LinearSite
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.OrgID,
+		&i.Name,
+		&i.UrlKey,
+		&i.KeyEncrypted,
+		&i.KeyLast4,
+		&i.DefaultTeam,
+		&i.TeamMap,
+		&i.SiteLabels,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -236,10 +300,11 @@ func (q *Queries) InsertBreakdown(ctx context.Context, arg InsertBreakdownParams
 
 const insertBreakdownIssue = `-- name: InsertBreakdownIssue :exec
 INSERT INTO breakdown_issue (id, workspace_id, spec_doc_id, breakdown_id, kind, item_id, tracker, issue_key, issue_url,
-                             issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at)
+                             issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at, criteria, body_hash, team_id)
 VALUES (?1, ?2, ?3, ?4, ?5,
         ?6, ?7, ?8, ?9, ?10,
-        ?11, ?12, ?13, ?14, ?15)
+        ?11, ?12, ?13, ?14, ?15,
+        ?16, ?17, ?18)
 `
 
 type InsertBreakdownIssueParams struct {
@@ -258,6 +323,9 @@ type InsertBreakdownIssueParams struct {
 	TraceIds    dbtype.JSON
 	PushedBy    string
 	CreatedAt   time.Time
+	Criteria    dbtype.JSON
+	BodyHash    string
+	TeamID      string
 }
 
 func (q *Queries) InsertBreakdownIssue(ctx context.Context, arg InsertBreakdownIssueParams) error {
@@ -277,13 +345,16 @@ func (q *Queries) InsertBreakdownIssue(ctx context.Context, arg InsertBreakdownI
 		arg.TraceIds,
 		arg.PushedBy,
 		arg.CreatedAt,
+		arg.Criteria,
+		arg.BodyHash,
+		arg.TeamID,
 	)
 	return err
 }
 
 const insertBreakdownProposal = `-- name: InsertBreakdownProposal :exec
-INSERT INTO breakdown_proposal (id, workspace_id, spec_doc_id, status, acknowledged, created_by, created_at)
-VALUES (?1, ?2, ?3, 'queued', ?4, ?5, ?6)
+INSERT INTO breakdown_proposal (id, workspace_id, spec_doc_id, status, acknowledged, created_by, created_at, kind)
+VALUES (?1, ?2, ?3, 'queued', ?4, ?5, ?6, ?7)
 `
 
 type InsertBreakdownProposalParams struct {
@@ -293,6 +364,7 @@ type InsertBreakdownProposalParams struct {
 	Acknowledged bool
 	CreatedBy    string
 	CreatedAt    time.Time
+	Kind         string
 }
 
 func (q *Queries) InsertBreakdownProposal(ctx context.Context, arg InsertBreakdownProposalParams) error {
@@ -303,12 +375,51 @@ func (q *Queries) InsertBreakdownProposal(ctx context.Context, arg InsertBreakdo
 		arg.Acknowledged,
 		arg.CreatedBy,
 		arg.CreatedAt,
+		arg.Kind,
+	)
+	return err
+}
+
+const insertLinearSite = `-- name: InsertLinearSite :exec
+INSERT INTO linear_site (id, workspace_id, org_id, name, url_key, key_encrypted, key_last4, default_team, team_map,
+                         site_labels, created_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6,
+        ?7, ?8, ?9, ?10, ?11)
+`
+
+type InsertLinearSiteParams struct {
+	ID           uuid.UUID
+	WorkspaceID  uuid.UUID
+	OrgID        string
+	Name         string
+	UrlKey       string
+	KeyEncrypted []byte
+	KeyLast4     string
+	DefaultTeam  dbtype.JSON
+	TeamMap      dbtype.JSON
+	SiteLabels   dbtype.JSON
+	CreatedAt    time.Time
+}
+
+func (q *Queries) InsertLinearSite(ctx context.Context, arg InsertLinearSiteParams) error {
+	_, err := q.db.ExecContext(ctx, insertLinearSite,
+		arg.ID,
+		arg.WorkspaceID,
+		arg.OrgID,
+		arg.Name,
+		arg.UrlKey,
+		arg.KeyEncrypted,
+		arg.KeyLast4,
+		arg.DefaultTeam,
+		arg.TeamMap,
+		arg.SiteLabels,
+		arg.CreatedAt,
 	)
 	return err
 }
 
 const latestBreakdownProposal = `-- name: LatestBreakdownProposal :one
-SELECT id, workspace_id, spec_doc_id, status, acknowledged, error, created_by, created_at, finished_at FROM breakdown_proposal WHERE workspace_id = ?1 AND spec_doc_id = ?2
+SELECT id, workspace_id, spec_doc_id, status, acknowledged, error, created_by, created_at, finished_at, kind FROM breakdown_proposal WHERE workspace_id = ?1 AND spec_doc_id = ?2
 ORDER BY created_at DESC, id DESC LIMIT 1
 `
 
@@ -330,12 +441,13 @@ func (q *Queries) LatestBreakdownProposal(ctx context.Context, arg LatestBreakdo
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.Kind,
 	)
 	return i, err
 }
 
 const listBreakdownIssues = `-- name: ListBreakdownIssues :many
-SELECT id, workspace_id, spec_doc_id, breakdown_id, kind, item_id, tracker, issue_key, issue_url, issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at FROM breakdown_issue WHERE breakdown_id = ?1 ORDER BY created_at, item_id
+SELECT id, workspace_id, spec_doc_id, breakdown_id, kind, item_id, tracker, issue_key, issue_url, issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at, criteria, body_hash, team_id FROM breakdown_issue WHERE breakdown_id = ?1 ORDER BY created_at, item_id
 `
 
 func (q *Queries) ListBreakdownIssues(ctx context.Context, breakdownID uuid.UUID) ([]BreakdownIssue, error) {
@@ -363,6 +475,9 @@ func (q *Queries) ListBreakdownIssues(ctx context.Context, breakdownID uuid.UUID
 			&i.TraceIds,
 			&i.PushedBy,
 			&i.CreatedAt,
+			&i.Criteria,
+			&i.BodyHash,
+			&i.TeamID,
 		); err != nil {
 			return nil, err
 		}
@@ -378,7 +493,7 @@ func (q *Queries) ListBreakdownIssues(ctx context.Context, breakdownID uuid.UUID
 }
 
 const listBreakdownIssuesOfSpecDoc = `-- name: ListBreakdownIssuesOfSpecDoc :many
-SELECT id, workspace_id, spec_doc_id, breakdown_id, kind, item_id, tracker, issue_key, issue_url, issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at FROM breakdown_issue WHERE spec_doc_id = ?1 ORDER BY created_at, item_id
+SELECT id, workspace_id, spec_doc_id, breakdown_id, kind, item_id, tracker, issue_key, issue_url, issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at, criteria, body_hash, team_id FROM breakdown_issue WHERE spec_doc_id = ?1 ORDER BY created_at, item_id
 `
 
 func (q *Queries) ListBreakdownIssuesOfSpecDoc(ctx context.Context, specDocID uuid.UUID) ([]BreakdownIssue, error) {
@@ -406,6 +521,9 @@ func (q *Queries) ListBreakdownIssuesOfSpecDoc(ctx context.Context, specDocID uu
 			&i.TraceIds,
 			&i.PushedBy,
 			&i.CreatedAt,
+			&i.Criteria,
+			&i.BodyHash,
+			&i.TeamID,
 		); err != nil {
 			return nil, err
 		}
@@ -420,12 +538,144 @@ func (q *Queries) ListBreakdownIssuesOfSpecDoc(ctx context.Context, specDocID uu
 	return items, nil
 }
 
+const listBreakdownTakes = `-- name: ListBreakdownTakes :many
+SELECT breakdown_id, item_id, taken_by, taken_at FROM breakdown_take WHERE breakdown_id = ?1 AND taken_at >= ?2
+`
+
+type ListBreakdownTakesParams struct {
+	BreakdownID uuid.UUID
+	Since       time.Time
+}
+
+func (q *Queries) ListBreakdownTakes(ctx context.Context, arg ListBreakdownTakesParams) ([]BreakdownTake, error) {
+	rows, err := q.db.QueryContext(ctx, listBreakdownTakes, arg.BreakdownID, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BreakdownTake
+	for rows.Next() {
+		var i BreakdownTake
+		if err := rows.Scan(
+			&i.BreakdownID,
+			&i.ItemID,
+			&i.TakenBy,
+			&i.TakenAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLinearSites = `-- name: ListLinearSites :many
+SELECT id, workspace_id, org_id, name, url_key, key_encrypted, key_last4, default_team, team_map, site_labels, created_at FROM linear_site WHERE workspace_id = ?1 ORDER BY name, id
+`
+
+func (q *Queries) ListLinearSites(ctx context.Context, workspaceID uuid.UUID) ([]LinearSite, error) {
+	rows, err := q.db.QueryContext(ctx, listLinearSites, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LinearSite
+	for rows.Next() {
+		var i LinearSite
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.OrgID,
+			&i.Name,
+			&i.UrlKey,
+			&i.KeyEncrypted,
+			&i.KeyLast4,
+			&i.DefaultTeam,
+			&i.TeamMap,
+			&i.SiteLabels,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockBreakdownPush = `-- name: LockBreakdownPush :execrows
+UPDATE breakdown SET push_started_at = ?1
+WHERE id = ?2 AND (push_started_at IS NULL OR push_started_at < ?3)
+`
+
+type LockBreakdownPushParams struct {
+	Now    sql.NullTime
+	ID     uuid.UUID
+	Cutoff sql.NullTime
+}
+
+// A push holds the breakdown; a hold older than cutoff is from a push that died.
+func (q *Queries) LockBreakdownPush(ctx context.Context, arg LockBreakdownPushParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, lockBreakdownPush, arg.Now, arg.ID, arg.Cutoff)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const startBreakdownProposal = `-- name: StartBreakdownProposal :exec
 UPDATE breakdown_proposal SET status = 'running' WHERE id = ?1 AND status IN ('queued', 'running')
 `
 
 func (q *Queries) StartBreakdownProposal(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.ExecContext(ctx, startBreakdownProposal, id)
+	return err
+}
+
+const takeBreakdownItem = `-- name: TakeBreakdownItem :execrows
+INSERT INTO breakdown_take (breakdown_id, item_id, taken_by, taken_at)
+VALUES (?1, ?2, ?3, ?4)
+ON CONFLICT (breakdown_id, item_id) DO NOTHING
+`
+
+type TakeBreakdownItemParams struct {
+	BreakdownID uuid.UUID
+	ItemID      string
+	TakenBy     string
+	TakenAt     time.Time
+}
+
+// A claim succeeds when no claim holds the item.
+func (q *Queries) TakeBreakdownItem(ctx context.Context, arg TakeBreakdownItemParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, takeBreakdownItem,
+		arg.BreakdownID,
+		arg.ItemID,
+		arg.TakenBy,
+		arg.TakenAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const unlockBreakdownPush = `-- name: UnlockBreakdownPush :exec
+UPDATE breakdown SET push_started_at = NULL WHERE id = ?1
+`
+
+func (q *Queries) UnlockBreakdownPush(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, unlockBreakdownPush, id)
 	return err
 }
 
@@ -461,4 +711,64 @@ func (q *Queries) UpdateBreakdown(ctx context.Context, arg UpdateBreakdownParams
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const updateBreakdownIssueText = `-- name: UpdateBreakdownIssueText :exec
+UPDATE breakdown_issue SET criteria = ?1, body_hash = ?2, version_id = ?3,
+    trace_ids = ?4
+WHERE id = ?5
+`
+
+type UpdateBreakdownIssueTextParams struct {
+	Criteria  dbtype.JSON
+	BodyHash  string
+	VersionID uuid.UUID
+	TraceIds  dbtype.JSON
+	ID        uuid.UUID
+}
+
+// A sync rewrote the issue's text from a newer doc version.
+func (q *Queries) UpdateBreakdownIssueText(ctx context.Context, arg UpdateBreakdownIssueTextParams) error {
+	_, err := q.db.ExecContext(ctx, updateBreakdownIssueText,
+		arg.Criteria,
+		arg.BodyHash,
+		arg.VersionID,
+		arg.TraceIds,
+		arg.ID,
+	)
+	return err
+}
+
+const updateLinearSite = `-- name: UpdateLinearSite :exec
+UPDATE linear_site SET name = ?1, url_key = ?2, key_encrypted = ?3,
+    key_last4 = ?4, default_team = ?5, team_map = ?6,
+    site_labels = ?7
+WHERE workspace_id = ?8 AND id = ?9
+`
+
+type UpdateLinearSiteParams struct {
+	Name         string
+	UrlKey       string
+	KeyEncrypted []byte
+	KeyLast4     string
+	DefaultTeam  dbtype.JSON
+	TeamMap      dbtype.JSON
+	SiteLabels   dbtype.JSON
+	WorkspaceID  uuid.UUID
+	ID           uuid.UUID
+}
+
+func (q *Queries) UpdateLinearSite(ctx context.Context, arg UpdateLinearSiteParams) error {
+	_, err := q.db.ExecContext(ctx, updateLinearSite,
+		arg.Name,
+		arg.UrlKey,
+		arg.KeyEncrypted,
+		arg.KeyLast4,
+		arg.DefaultTeam,
+		arg.TeamMap,
+		arg.SiteLabels,
+		arg.WorkspaceID,
+		arg.ID,
+	)
+	return err
 }

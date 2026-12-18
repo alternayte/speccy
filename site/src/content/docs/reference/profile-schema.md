@@ -144,8 +144,19 @@ The rules Speccy follows when it proposes epics and work items from a Build Read
 | Key | Type | Required | Meaning |
 |---|---|---|---|
 | `epic` | string |  | What one epic is for this doc type. Default: one epic per outcome a user or an operator can see, never a layer of the stack. |
-| `max_trace_ids` | integer |  | The largest work item, as a count of trace IDs. A larger item gets the SHOULD finding breakdown.size. Default 4. |
+| `max_trace_ids` | integer |  | No longer read. The items range replaced it. A profile that sets it still loads. |
+| `items` | object |  | The fewest and the most work items of one breakdown, by the doc's size. One work item is one agent session. A breakdown outside the range gets the SHOULD finding breakdown.size. Default: feature [1, 3], app [3, 10], initiative [8, 25]. |
 | `order` | list of string |  | The rules that order the items. A list you set replaces the default: a provider before its consumer, and expand before contract for an interface or a migration. |
+
+## `breakdown.items`
+
+The fewest and the most work items of one breakdown, by the doc's size. One work item is one agent session. A breakdown outside the range gets the SHOULD finding breakdown.size. Default: feature [1, 3], app [3, 10], initiative [8, 25].
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `feature` | list of integer |  | The fewest and the most work items. |
+| `app` | list of integer |  | The fewest and the most work items. |
+| `initiative` | list of integer |  | The fewest and the most work items. |
 
 ## `trace`
 

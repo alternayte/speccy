@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"strings"
 
-	"github.com/alternayte/speccy/internal/features/version"
+	"github.com/google/uuid"
+
 	"github.com/alternayte/speccy/internal/http/api"
 	"github.com/alternayte/speccy/internal/kernel"
 )
@@ -23,7 +23,14 @@ func (a *API) GetBreakdown(ctx context.Context, req api.GetBreakdownRequestObjec
 // ProposeBreakdown queues a proposal of a new breakdown of the doc's current version.
 func (a *API) ProposeBreakdown(ctx context.Context, req api.ProposeBreakdownRequestObject) (api.ProposeBreakdownResponseObject, error) {
 	ack := req.Body != nil && req.Body.Acknowledged != nil && *req.Body.Acknowledged
-	out, err := a.QueueProposal(ctx, req.DocId, ack)
+	tracker, site := "", (*uuid.UUID)(nil)
+	if req.Body != nil {
+		if req.Body.Tracker != nil {
+			tracker = string(*req.Body.Tracker)
+		}
+		site = req.Body.SiteId
+	}
+	out, err := a.QueueProposal(ctx, req.DocId, ack, tracker, site)
 	if err != nil {
 		return nil, err
 	}
@@ -88,91 +95,37 @@ func (a *API) CheckBreakdownReaders(ctx context.Context, req api.CheckBreakdownR
 	return api.CheckBreakdownReaders200JSONResponse(a.ToAPI(ctx, v)), nil
 }
 
-// ListBreakdownTrackers lists the trackers a push can write to.
-func (a *API) ListBreakdownTrackers(ctx context.Context, req api.ListBreakdownTrackersRequestObject) (api.ListBreakdownTrackersResponseObject, error) {
-	if _, err := version.Bundle(ctx, a.DB.Queries(), a.Workspace, req.DocId); err != nil {
-		return nil, err
-	}
-	out := api.ListBreakdownTrackers200JSONResponse{Items: []api.Tracker{}}
-	linear := api.Tracker{Kind: api.TrackerKindLinear, Name: "Linear", Ready: false}
-	if a.Connection != nil {
-		if _, ok, err := a.Connection(ctx, LinearHost); err == nil && ok {
-			linear.Ready = true
-		}
-	}
-	if !linear.Ready {
-		r := "No MCP connection lists the host linear.app."
-		linear.Reason = &r
-	}
-	out.Items = append(out.Items, linear)
-	if a.Hosts != nil {
-		hosts, err := a.Hosts(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, h := range hosts {
-			if h == LinearHost || h == "github.com" || strings.HasSuffix(h, ".github.com") {
-				continue
-			}
-			host := h
-			out.Items = append(out.Items, api.Tracker{Kind: api.TrackerKindJira, Name: "Jira at " + h, Host: &host, Ready: true})
-		}
-	}
-	gh := api.Tracker{Kind: api.TrackerKindGithub, Name: "GitHub Issues", Ready: a.GitHub != nil}
-	if !gh.Ready {
-		r := "Speccy has no GitHub credential."
-		gh.Reason = &r
-	}
-	out.Items = append(out.Items, gh)
-	return out, nil
-}
-
-// ListBreakdownAssignees lists the people and the agents of a tracker.
-func (a *API) ListBreakdownAssignees(ctx context.Context, req api.ListBreakdownAssigneesRequestObject) (api.ListBreakdownAssigneesResponseObject, error) {
-	if _, err := version.Bundle(ctx, a.DB.Queries(), a.Workspace, req.DocId); err != nil {
-		return nil, err
-	}
-	tr, err := a.openTracker(ctx, req.Params.Tracker, req.Params.Target)
-	if err != nil {
-		return nil, err
-	}
-	defer tr.close()
-	if err := tr.check(ctx, false); err != nil {
-		return nil, err
-	}
-	query := ""
-	if req.Params.Query != nil {
-		query = *req.Params.Query
-	}
-	list, err := tr.assignees(ctx, query)
-	if err != nil {
-		return nil, err
-	}
-	out := api.ListBreakdownAssignees200JSONResponse{Items: []api.Assignee{}}
-	// Agents are listed apart from people: first, so a builder agent is one click away.
-	for _, kind := range []string{"agent", "person"} {
-		for _, as := range list {
-			if as.Kind == kind {
-				out.Items = append(out.Items, *assigneeAPI(&as))
-			}
-		}
-	}
-	return out, nil
-}
-
-// PushBreakdown creates the unpushed items as tracker issues.
+// PushBreakdown applies the change summary.
 func (a *API) PushBreakdown(ctx context.Context, req api.PushBreakdownRequestObject) (api.PushBreakdownResponseObject, error) {
 	ack := req.Body.Acknowledged != nil && *req.Body.Acknowledged
-	res, err := a.Push(ctx, req.DocId, req.Body.BasedOn, string(req.Body.Tracker), req.Body.Target, ack)
+	res, err := a.Push(ctx, req.DocId, req.Body.BasedOn, deref(req.Body.Cancel), ack)
 	if err != nil {
 		return nil, err
 	}
-	out := api.PushBreakdown200JSONResponse{HandoffId: res.Handoff, Created: []api.CreatedIssue{},
+	out := api.PushBreakdown200JSONResponse{HandoffId: res.Handoff, Created: []api.CreatedIssue{}, Done: nonNil(res.Done),
 		Breakdown: a.ToAPI(ctx, res.View)}
 	for _, c := range res.Created {
 		out.Created = append(out.Created, api.CreatedIssue{Kind: api.CreatedIssueKind(c.Kind), Id: c.ID, Title: c.Title, Key: c.Key, Url: c.URL})
 	}
 	return out, nil
+}
+
+// TakeWorkItem takes one ready item for the caller.
+func (a *API) TakeWorkItem(ctx context.Context, req api.TakeWorkItemRequestObject) (api.TakeWorkItemResponseObject, error) {
+	out, err := a.Take(ctx, req.DocId)
+	if err != nil {
+		return nil, err
+	}
+	return api.TakeWorkItem200JSONResponse(out), nil
+}
+
+// SuggestBreakdownLabels queues a job that suggests the labels again.
+func (a *API) SuggestBreakdownLabels(ctx context.Context, req api.SuggestBreakdownLabelsRequestObject) (api.SuggestBreakdownLabelsResponseObject, error) {
+	out, err := a.QueueLabels(ctx, req.DocId)
+	if err != nil {
+		return nil, err
+	}
+	return api.SuggestBreakdownLabels202JSONResponse(out), nil
 }
 
 // ExportBreakdown writes the breakdown as markdown or CSV.
@@ -181,7 +134,7 @@ func (a *API) ExportBreakdown(ctx context.Context, req api.ExportBreakdownReques
 	if err != nil {
 		return nil, err
 	}
-	if req.Params.Format == "csv" {
+	if req.Params.Format == "csv" || req.Params.Format == "jira" {
 		return api.ExportBreakdown200TextcsvResponse{Body: bytes.NewReader(raw), ContentLength: int64(len(raw))}, nil
 	}
 	return api.ExportBreakdown200TextmarkdownResponse{Body: bytes.NewReader(raw), ContentLength: int64(len(raw))}, nil

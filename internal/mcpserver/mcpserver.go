@@ -50,10 +50,12 @@ func New(clientFor ClientFor) *mcp.Server {
 	add(s, t, "get_traceability", "Get a bundle's links, trace ID coverage, and suggested trace IDs.", t.getTraceability)
 	add(s, t, "list_threads", "List the discussion threads of a bundle.", t.listThreads)
 	add(s, t, "handoff_bundle", "Take the build packet of a Build Ready bundle: its spec doc, its assets, the spec doc of each bundle it links to, its trace IDs, the build questions with the answer independent readers agreed on, and a re-entry prompt to build from. Speccy records which version you took.", t.handoffBundle)
-	add(s, t, "propose_breakdown", "Propose a breakdown of a Build Ready doc: epics, and work items under them. Each work item holds its trace IDs, its acceptance criteria quoted from the doc, the agreed build answers, its target repo, its dependencies and its open questions. A doc that is not Build Ready is refused with its MUST count; acknowledged proposes it anyway. The answer is the draft with its findings: a MUST finding blocks the push. A new proposal replaces a breakdown that has no pushed issue. It waits up to 45 seconds; a longer proposal answers status running, and get_breakdown answers the breakdown when it ends.", t.proposeBreakdown)
+	add(s, t, "propose_breakdown", "Propose a breakdown of a Build Ready doc: epics, and work items under them. One work item is one agent session, and the doc's size sets how many items it takes. Each work item holds its trace IDs, its acceptance criteria quoted from the doc, the agreed build answers, its target repo, its dependencies, its open questions, and labels suggested from the tracker with a quote from the doc. tracker (linear or github) and site_id name where the breakdown goes; leave them out for the bundle's last target. A doc that is not Build Ready is refused with its MUST count; acknowledged proposes it anyway. The answer is the draft with its findings: a MUST finding blocks the push. A new proposal replaces a breakdown that has no pushed issue. It waits up to 45 seconds; a longer proposal answers status running, and get_breakdown answers the breakdown when it ends.", t.proposeBreakdown)
 	add(s, t, "get_breakdown", "Get the breakdown of a doc: its epics, its work items, its findings, its coverage of the doc's trace IDs, the pushed issues, and its revision. stale is true when the doc has a newer version; changed names what the new version changed in each item.", t.getBreakdown)
-	add(s, t, "update_breakdown", "Edit the breakdown of a doc. Pass based_on, the revision you read, and ops, applied in order and all or none: split (item, trace_ids, title), merge (item, into), move_trace (trace_id, from, to; empty is no item), reorder (item, before), set_dependencies (item, depends_on), set_assignee (item, assignee), set_epic_default (epic, assignee), set_note (item, note), set_title (item or epic, title), set_repos (item, repos), move_item (item, epic), add_epic (title), remove_item (item), cover (trace_id, answer out_of_scope, covered_elsewhere or no_build, and the person's reason), uncover (trace_id). A criterion is a quote: to change one, change the doc. Pass to_current_version instead of ops to move a stale breakdown to the doc's current version. Make only the changes the person asked for.", t.updateBreakdown)
-	add(s, t, "push_breakdown", "Push the breakdown to a tracker: create the epics and the work items that have no issue yet, with their dependencies and assignees. tracker is linear, jira or github; target is the Linear team, the Jira project URL, or the GitHub repo. A push never edits or closes an issue, and records one handoff with the label breakdown. It is refused while the breakdown has a MUST finding or is stale. Push only when the person tells you to push this breakdown.", t.pushBreakdown)
+	add(s, t, "update_breakdown", "Edit the breakdown of a doc. Pass based_on, the revision you read, and ops, applied in order and all or none: split (item, trace_ids, title), merge (item, into), move_trace (trace_id, from, to; empty is no item), reorder (item, before), set_dependencies (item, depends_on), set_assignee (item, assignee), set_epic_default (epic, assignee), set_note (item, note), set_title (item or epic, title), set_repos (item, repos), move_item (item, epic), add_epic (title), remove_item (item), cover (trace_id, answer out_of_scope, covered_elsewhere or no_build, and the person's reason), uncover (trace_id), set_target (tracker linear or github, site, project: an existing Linear project ID or empty for a new one), add_label (item, label with id and name), remove_label (item, label_id). A dependency between two pushed items is written to the tracker at once. A criterion is a quote: to change one, change the doc. Pass to_current_version instead of ops to move a stale breakdown to the doc's current version. Make only the changes the person asked for.", t.updateBreakdown)
+	add(s, t, "plan_breakdown", "Get the change summary of a breakdown: what a push creates and changes in its tracker now - the Linear project and milestones, each new issue with its team or repo, labels and delegate, the blocking relations, the rewrites of unstarted issues and the comments on started ones after a new doc version, and the removed items it can cancel. blocking says why a push cannot run. Show it to the person before a push.", t.planBreakdown)
+	add(s, t, "push_breakdown", "Push the breakdown: apply its change summary in the breakdown's tracker. cancel names the removed items whose issues to cancel. It records one handoff with the label breakdown when it creates an issue. It is refused while the breakdown has a MUST finding, is stale, or another push runs. Push only when the person tells you to push this breakdown, after they saw the change summary.", t.pushBreakdown)
+	add(s, t, "take_work_item", "Take the next ready work item of a pushed breakdown and get its build packet: an item whose blockers are all closed, that is not started, and that no agent is delegated. Speccy moves its issue to started and assigns you, so a second session never gets the same item. Build only the item it returns.", t.takeWorkItem)
 	add(s, t, "get_work_item", "Get the slice of the spec one work item builds: its quoted criteria with their heading paths, the agreed build answers for its trace IDs, the linked docs, the external links, and the doc at the version the item was pushed from. ref is one string: the work item's Speccy URL, its tracker issue URL or key, or bundle/item. newer_version is true when the doc changed after the push: ask the author before you build from the old text.", t.getWorkItem)
 	add(s, t, "verify_build", "Verify one build against the bundle. Call it when the build from a build packet is done, with the handoff ID from HANDOFF.md. Paste the URL of the repo, branch, commit or pull request you built, or name a folder; with neither, Speccy reads the repo the doc's implemented-by link names. Speccy finds where each requirement is implemented and tested, and gives each one an outcome: implemented, untested, unproven, missing or breached. Speccy reads the code; it never runs it and never runs the tests, so a cited test is a citation and not a pass. A missing or breached MUST opens a blocking thread on the bundle, unless you verify the head of a pull request: that run only advises. When the build covers one work item, pass work_item or trace_ids, and Speccy verifies those trace IDs only. Give a claim for a requirement when you know where it lives; leave the claims out and Speccy finds them.", t.verifyBuild)
 	add(s, t, "report_build", "Report what you learned about the doc while you built from a build packet. kind blocked means you cannot build the section without an answer, and it opens a blocking thread. kind note means you built something and the doc was unclear. Name the section or the trace ID, so the question lands on that text.", t.reportBuild)
@@ -311,6 +313,8 @@ func versionID(ctx context.Context, c *api.ClientWithResponses, docID uuid.UUID,
 type proposeArg struct {
 	Bundle       string `json:"bundle" jsonschema:"the spec doc's slug or ID, or its bundle's ID: the web app URL /bundles/<bundle ID>/docs/<doc ID> shows both"`
 	Acknowledged bool   `json:"acknowledged,omitempty" jsonschema:"propose it although the doc is not Build Ready. The breakdown stores the verdict"`
+	Tracker      string `json:"tracker,omitempty" jsonschema:"linear or github: where the breakdown goes"`
+	SiteID       string `json:"site_id,omitempty" jsonschema:"the ID of the Linear site, when the tracker is linear"`
 }
 
 func (tools) proposeBreakdown(ctx context.Context, c *api.ClientWithResponses, in proposeArg) (any, error) {
@@ -321,6 +325,17 @@ func (tools) proposeBreakdown(ctx context.Context, c *api.ClientWithResponses, i
 	body := api.ProposeBreakdownJSONRequestBody{}
 	if in.Acknowledged {
 		body.Acknowledged = &in.Acknowledged
+	}
+	if in.Tracker != "" {
+		tr := api.ProposeBreakdownRequestTracker(in.Tracker)
+		body.Tracker = &tr
+	}
+	if in.SiteID != "" {
+		id, err := uuid.Parse(in.SiteID)
+		if err != nil {
+			return nil, fmt.Errorf("site_id %q is not a Linear site ID", in.SiteID)
+		}
+		body.SiteId = &id
 	}
 	res, err := c.ProposeBreakdownWithResponse(ctx, b.Id, body)
 	if err != nil {
@@ -413,11 +428,10 @@ func (tools) updateBreakdown(ctx context.Context, c *api.ClientWithResponses, in
 }
 
 type pushArg struct {
-	Bundle       string `json:"bundle" jsonschema:"the spec doc's slug or ID, or its bundle's ID: the web app URL /bundles/<bundle ID>/docs/<doc ID> shows both"`
-	BasedOn      int64  `json:"based_on" jsonschema:"the revision of the breakdown the person approved"`
-	Tracker      string `json:"tracker" jsonschema:"linear, jira or github"`
-	Target       string `json:"target" jsonschema:"the Linear team, the Jira project URL, or the GitHub repo as owner/name"`
-	Acknowledged bool   `json:"acknowledged,omitempty" jsonschema:"push although the doc is not Build Ready. The handoff stores the verdict"`
+	Bundle       string   `json:"bundle" jsonschema:"the spec doc's slug or ID, or its bundle's ID: the web app URL /bundles/<bundle ID>/docs/<doc ID> shows both"`
+	BasedOn      int64    `json:"based_on" jsonschema:"the revision of the breakdown the person approved"`
+	Cancel       []string `json:"cancel,omitempty" jsonschema:"the removed items whose issues the push cancels"`
+	Acknowledged bool     `json:"acknowledged,omitempty" jsonschema:"push although the doc is not Build Ready. The handoff stores the verdict"`
 }
 
 func (tools) pushBreakdown(ctx context.Context, c *api.ClientWithResponses, in pushArg) (any, error) {
@@ -425,11 +439,44 @@ func (tools) pushBreakdown(ctx context.Context, c *api.ClientWithResponses, in p
 	if err != nil {
 		return nil, err
 	}
-	body := api.PushBreakdownJSONRequestBody{BasedOn: in.BasedOn, Tracker: api.PushBreakdownRequestTracker(in.Tracker), Target: in.Target}
+	body := api.PushBreakdownJSONRequestBody{BasedOn: in.BasedOn}
 	if in.Acknowledged {
 		body.Acknowledged = &in.Acknowledged
 	}
+	if len(in.Cancel) > 0 {
+		body.Cancel = &in.Cancel
+	}
 	res, err := c.PushBreakdownWithResponse(ctx, b.Id, body)
+	if err != nil {
+		return nil, err
+	}
+	if res.JSON200 == nil {
+		return nil, problem(res.ApplicationproblemJSONDefault, res.StatusCode())
+	}
+	return res.JSON200, nil
+}
+
+func (tools) planBreakdown(ctx context.Context, c *api.ClientWithResponses, in bundleArg) (any, error) {
+	b, err := bundle(ctx, c, in.Bundle)
+	if err != nil {
+		return nil, err
+	}
+	res, err := c.GetBreakdownPlanWithResponse(ctx, b.Id)
+	if err != nil {
+		return nil, err
+	}
+	if res.JSON200 == nil {
+		return nil, problem(res.ApplicationproblemJSONDefault, res.StatusCode())
+	}
+	return res.JSON200, nil
+}
+
+func (tools) takeWorkItem(ctx context.Context, c *api.ClientWithResponses, in bundleArg) (any, error) {
+	b, err := bundle(ctx, c, in.Bundle)
+	if err != nil {
+		return nil, err
+	}
+	res, err := c.TakeWorkItemWithResponse(ctx, b.Id)
 	if err != nil {
 		return nil, err
 	}

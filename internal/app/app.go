@@ -238,7 +238,7 @@ func New(ctx context.Context, db *store.DB, sealer *kernel.Sealer, o Options) (*
 		}
 	}
 	breakdownAPI := &breakdown.API{DB: db, Workspace: ws, Profiles: profiles.Current, Gateway: gateway, Reviews: reviews,
-		Questions: reviewAPI, People: people, Connection: adminAPI.ConnectionFor, Hosts: adminAPI.ConnectionHosts,
+		Questions: reviewAPI, People: people, Sealer: adminAPI.Sealer,
 		GitHub: reviews.GitHub}
 	verifyAPI.WorkItem = breakdownAPI.TraceIDs
 	breakdownAPI.RegisterJobs(jobs)

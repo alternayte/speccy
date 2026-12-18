@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { acceptFix, acceptFixes, addGithubSource, addTraceIds, adoptFrontmatter, adoptSkipped, adoptSkippedDocs, approveBundle, approveWaiver, askAuthor, assignRole, cancelPrBatch, checkBreakdownReaders, coverTraceId, createBackend, createBundle, createInvite, createMcpConnection, createPrBatch, createProfile, createResetLink, createShareLink, createUrlConnector, deleteBackend, deleteBundle, deleteBundlePlan, deleteFile, deleteGithubApp, deleteGithubConnection, deleteGithubSource, deleteMcpConnection, deleteNotifications, deletePending, deleteProfile, deleteUrlConnector, diffProfileVersions, diffVersions, discardDraft, discardPending, dismissDoc, editBreakdown, estimateRun, exportBreakdown, exportBundle, findCheckConflicts, freshQuestions, getBreakdown, getBreakdownProposal, getBudget, getBundle, getBundleAccess, getBundleStatus, getContentReviewReport, getFileContent, getFixPrompt, getGithubConnection, getInbox, getInsights, getMe, getMeta, getNotifications, getPrBatch, getProfile, getQuestions, getReviewRequest, getRun, getRunReport, getSettings, getSetup, getShare, getSpecDoc, getThread, getTrace, getVerification, getWorkItem, guessProfile, importBundle, joinShare, listAssumptions, listBackendModels, listBackends, listBreakdownAssignees, listBreakdownTrackers, listBundles, listBundleThreads, listClaims, listDismissedDocs, listFiles, listFindings, listGithubSources, listHandoffs, listInvites, listMcpConnections, listMcpTools, listPending, listPeople, listPresets, listProfiles, listProfileThreads, listQuestions, listRoles, listRuns, listSkipped, listSkippedDocs, listUrlConnectors, listVerifications, listVersions, listWaivers, markDecision, markInboxItemRead, markInboxSeen, openBundleThread, openProfileThread, type Options, planGithubReview, postGithubReview, postMessage, previewImport, proposeBreakdown, publishBundle, publishSourceMapping, pushBreakdown, putFileContent, recordPending, rejectWaiver, removeLink, renameFile, renderMarkdown, reportBuild, requestReview, requestVerificationWaiver, requestWaiver, resolveGithubUrl, resolveVerificationTarget, reviewContent, reviewUrl, revokeInvite, revokeShareLink, rollbackProfile, runVerification, setBudget, setBundleProfile, setGithubConnection, setMaintainers, setNotifications, setSettings, setThreadBlocking, setThreadStatus, setVisibility, startGithubApp, startPrBatch, startRun, startSetup, suggestAnswers, suggestFix, suggestFixes, suggestLinks, summarizeDiff, syncGithubSource, takeHandoff, takeHandoffZip, testBackend, testNotifications, unassignRole, undismissDoc, updateBackend, updateBreakdown, updateMcpConnection, updateProfile, updateUrlConnector, verificationDefaults, withdrawAcknowledgement } from '../sdk.gen';
-import type { AcceptFixData, AcceptFixError, AcceptFixesData, AcceptFixesError, AcceptFixesResponse, AcceptFixResponse, AddGithubSourceData, AddGithubSourceError, AddGithubSourceResponse, AddTraceIdsData, AddTraceIdsError, AddTraceIdsResponse, AdoptFrontmatterData, AdoptFrontmatterError, AdoptFrontmatterResponse, AdoptSkippedData, AdoptSkippedDocsData, AdoptSkippedDocsError, AdoptSkippedDocsResponse, AdoptSkippedError, AdoptSkippedResponse, ApproveBundleData, ApproveBundleError, ApproveBundleResponse, ApproveWaiverData, ApproveWaiverError, ApproveWaiverResponse, AskAuthorData, AskAuthorError, AskAuthorResponse, AssignRoleData, AssignRoleError, AssignRoleResponse, CancelPrBatchData, CancelPrBatchError, CancelPrBatchResponse, CheckBreakdownReadersData, CheckBreakdownReadersError, CheckBreakdownReadersResponse, CoverTraceIdData, CoverTraceIdError, CoverTraceIdResponse, CreateBackendData, CreateBackendError, CreateBackendResponse, CreateBundleData, CreateBundleError, CreateBundleResponse, CreateInviteData, CreateInviteError, CreateInviteResponse, CreateMcpConnectionData, CreateMcpConnectionError, CreateMcpConnectionResponse, CreatePrBatchData, CreatePrBatchError, CreatePrBatchResponse, CreateProfileData, CreateProfileError, CreateProfileResponse, CreateResetLinkData, CreateResetLinkError, CreateResetLinkResponse, CreateShareLinkData, CreateShareLinkError, CreateShareLinkResponse, CreateUrlConnectorData, CreateUrlConnectorError, CreateUrlConnectorResponse, DeleteBackendData, DeleteBackendError, DeleteBackendResponse, DeleteBundleData, DeleteBundleError, DeleteBundlePlanData, DeleteBundlePlanError, DeleteBundlePlanResponse, DeleteBundleResponse, DeleteFileData, DeleteFileError, DeleteFileResponse, DeleteGithubAppData, DeleteGithubAppError, DeleteGithubAppResponse, DeleteGithubConnectionData, DeleteGithubConnectionError, DeleteGithubConnectionResponse, DeleteGithubSourceData, DeleteGithubSourceError, DeleteGithubSourceResponse, DeleteMcpConnectionData, DeleteMcpConnectionError, DeleteMcpConnectionResponse, DeleteNotificationsData, DeleteNotificationsError, DeleteNotificationsResponse, DeletePendingData, DeletePendingError, DeletePendingResponse, DeleteProfileData, DeleteProfileError, DeleteProfileResponse, DeleteUrlConnectorData, DeleteUrlConnectorError, DeleteUrlConnectorResponse, DiffProfileVersionsData, DiffProfileVersionsError, DiffProfileVersionsResponse, DiffVersionsData, DiffVersionsError, DiffVersionsResponse, DiscardDraftData, DiscardDraftError, DiscardDraftResponse, DiscardPendingData, DiscardPendingError, DiscardPendingResponse, DismissDocData, DismissDocError, DismissDocResponse, EditBreakdownData, EditBreakdownError, EditBreakdownResponse, EstimateRunData, EstimateRunError, EstimateRunResponse, ExportBreakdownData, ExportBreakdownError, ExportBreakdownResponse, ExportBundleData, ExportBundleError, ExportBundleResponse, FindCheckConflictsData, FindCheckConflictsError, FindCheckConflictsResponse, FreshQuestionsData, FreshQuestionsError, FreshQuestionsResponse, GetBreakdownData, GetBreakdownError, GetBreakdownProposalData, GetBreakdownProposalError, GetBreakdownProposalResponse, GetBreakdownResponse, GetBudgetData, GetBudgetError, GetBudgetResponse, GetBundleAccessData, GetBundleAccessError, GetBundleAccessResponse, GetBundleData, GetBundleError, GetBundleResponse, GetBundleStatusData, GetBundleStatusError, GetBundleStatusResponse, GetContentReviewReportData, GetContentReviewReportError, GetContentReviewReportResponse, GetFileContentData, GetFileContentError, GetFileContentResponse, GetFixPromptData, GetFixPromptError, GetFixPromptResponse, GetGithubConnectionData, GetGithubConnectionError, GetGithubConnectionResponse, GetInboxData, GetInboxError, GetInboxResponse, GetInsightsData, GetInsightsError, GetInsightsResponse, GetMeData, GetMeError, GetMeResponse, GetMetaData, GetMetaError, GetMetaResponse, GetNotificationsData, GetNotificationsError, GetNotificationsResponse, GetPrBatchData, GetPrBatchError, GetPrBatchResponse, GetProfileData, GetProfileError, GetProfileResponse, GetQuestionsData, GetQuestionsError, GetQuestionsResponse, GetReviewRequestData, GetReviewRequestError, GetReviewRequestResponse, GetRunData, GetRunError, GetRunReportData, GetRunReportError, GetRunReportResponse, GetRunResponse, GetSettingsData, GetSettingsError, GetSettingsResponse, GetSetupData, GetSetupError, GetSetupResponse, GetShareData, GetShareError, GetShareResponse, GetSpecDocData, GetSpecDocError, GetSpecDocResponse, GetThreadData, GetThreadError, GetThreadResponse, GetTraceData, GetTraceError, GetTraceResponse, GetVerificationData, GetVerificationError, GetVerificationResponse, GetWorkItemData, GetWorkItemError, GetWorkItemResponse, GuessProfileData, GuessProfileError, GuessProfileResponse, ImportBundleData, ImportBundleError, ImportBundleResponse, JoinShareData, JoinShareError, JoinShareResponse, ListAssumptionsData, ListAssumptionsError, ListAssumptionsResponse, ListBackendModelsData, ListBackendModelsError, ListBackendModelsResponse, ListBackendsData, ListBackendsError, ListBackendsResponse, ListBreakdownAssigneesData, ListBreakdownAssigneesError, ListBreakdownAssigneesResponse, ListBreakdownTrackersData, ListBreakdownTrackersError, ListBreakdownTrackersResponse, ListBundlesData, ListBundlesError, ListBundlesResponse, ListBundleThreadsData, ListBundleThreadsError, ListBundleThreadsResponse, ListClaimsData, ListClaimsError, ListClaimsResponse, ListDismissedDocsData, ListDismissedDocsError, ListDismissedDocsResponse, ListFilesData, ListFilesError, ListFilesResponse, ListFindingsData, ListFindingsError, ListFindingsResponse, ListGithubSourcesData, ListGithubSourcesError, ListGithubSourcesResponse, ListHandoffsData, ListHandoffsError, ListHandoffsResponse, ListInvitesData, ListInvitesError, ListInvitesResponse, ListMcpConnectionsData, ListMcpConnectionsError, ListMcpConnectionsResponse, ListMcpToolsData, ListMcpToolsError, ListMcpToolsResponse, ListPendingData, ListPendingError, ListPendingResponse, ListPeopleData, ListPeopleError, ListPeopleResponse, ListPresetsData, ListPresetsError, ListPresetsResponse, ListProfilesData, ListProfilesError, ListProfilesResponse, ListProfileThreadsData, ListProfileThreadsError, ListProfileThreadsResponse, ListQuestionsData, ListQuestionsError, ListQuestionsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListRunsData, ListRunsError, ListRunsResponse, ListSkippedData, ListSkippedDocsData, ListSkippedDocsError, ListSkippedDocsResponse, ListSkippedError, ListSkippedResponse, ListUrlConnectorsData, ListUrlConnectorsError, ListUrlConnectorsResponse, ListVerificationsData, ListVerificationsError, ListVerificationsResponse, ListVersionsData, ListVersionsError, ListVersionsResponse, ListWaiversData, ListWaiversError, ListWaiversResponse, MarkDecisionData, MarkDecisionError, MarkDecisionResponse, MarkInboxItemReadData, MarkInboxItemReadError, MarkInboxItemReadResponse, MarkInboxSeenData, MarkInboxSeenError, MarkInboxSeenResponse, OpenBundleThreadData, OpenBundleThreadError, OpenBundleThreadResponse, OpenProfileThreadData, OpenProfileThreadError, OpenProfileThreadResponse, PlanGithubReviewData, PlanGithubReviewError, PlanGithubReviewResponse, PostGithubReviewData, PostGithubReviewError, PostGithubReviewResponse, PostMessageData, PostMessageError, PostMessageResponse, PreviewImportData, PreviewImportError, PreviewImportResponse, ProposeBreakdownData, ProposeBreakdownError, ProposeBreakdownResponse, PublishBundleData, PublishBundleError, PublishBundleResponse, PublishSourceMappingData, PublishSourceMappingError, PublishSourceMappingResponse, PushBreakdownData, PushBreakdownError, PushBreakdownResponse, PutFileContentData, PutFileContentError, PutFileContentResponse, RecordPendingData, RecordPendingError, RecordPendingResponse, RejectWaiverData, RejectWaiverError, RejectWaiverResponse, RemoveLinkData, RemoveLinkError, RemoveLinkResponse, RenameFileData, RenameFileError, RenameFileResponse, RenderMarkdownData, RenderMarkdownError, RenderMarkdownResponse, ReportBuildData, ReportBuildError, ReportBuildResponse, RequestReviewData, RequestReviewError, RequestReviewResponse, RequestVerificationWaiverData, RequestVerificationWaiverError, RequestVerificationWaiverResponse, RequestWaiverData, RequestWaiverError, RequestWaiverResponse, ResolveGithubUrlData, ResolveGithubUrlError, ResolveGithubUrlResponse, ResolveVerificationTargetData, ResolveVerificationTargetError, ResolveVerificationTargetResponse, ReviewContentData, ReviewContentError, ReviewContentResponse, ReviewUrlData, ReviewUrlError, ReviewUrlResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, RevokeShareLinkData, RevokeShareLinkError, RevokeShareLinkResponse, RollbackProfileData, RollbackProfileError, RollbackProfileResponse, RunVerificationData, RunVerificationError, RunVerificationResponse, SetBudgetData, SetBudgetError, SetBudgetResponse, SetBundleProfileData, SetBundleProfileError, SetBundleProfileResponse, SetGithubConnectionData, SetGithubConnectionError, SetGithubConnectionResponse, SetMaintainersData, SetMaintainersError, SetMaintainersResponse, SetNotificationsData, SetNotificationsError, SetNotificationsResponse, SetSettingsData, SetSettingsError, SetSettingsResponse, SetThreadBlockingData, SetThreadBlockingError, SetThreadBlockingResponse, SetThreadStatusData, SetThreadStatusError, SetThreadStatusResponse, SetVisibilityData, SetVisibilityError, SetVisibilityResponse, StartGithubAppData, StartGithubAppError, StartGithubAppResponse, StartPrBatchData, StartPrBatchError, StartPrBatchResponse, StartRunData, StartRunError, StartRunResponse, StartSetupData, StartSetupError, StartSetupResponse, SuggestAnswersData, SuggestAnswersError, SuggestAnswersResponse, SuggestFixData, SuggestFixError, SuggestFixesData, SuggestFixesError, SuggestFixesResponse, SuggestFixResponse, SuggestLinksData, SuggestLinksError, SuggestLinksResponse, SummarizeDiffData, SummarizeDiffError, SummarizeDiffResponse, SyncGithubSourceData, SyncGithubSourceError, SyncGithubSourceResponse, TakeHandoffData, TakeHandoffError, TakeHandoffResponse, TakeHandoffZipData, TakeHandoffZipError, TakeHandoffZipResponse, TestBackendData, TestBackendError, TestBackendResponse, TestNotificationsData, TestNotificationsError, TestNotificationsResponse, UnassignRoleData, UnassignRoleError, UnassignRoleResponse, UndismissDocData, UndismissDocError, UndismissDocResponse, UpdateBackendData, UpdateBackendError, UpdateBackendResponse, UpdateBreakdownData, UpdateBreakdownError, UpdateBreakdownResponse, UpdateMcpConnectionData, UpdateMcpConnectionError, UpdateMcpConnectionResponse, UpdateProfileData, UpdateProfileError, UpdateProfileResponse, UpdateUrlConnectorData, UpdateUrlConnectorError, UpdateUrlConnectorResponse, VerificationDefaultsData, VerificationDefaultsError, VerificationDefaultsResponse, WithdrawAcknowledgementData, WithdrawAcknowledgementError, WithdrawAcknowledgementResponse } from '../types.gen';
+import { acceptFix, acceptFixes, addGithubSource, addTraceIds, adoptFrontmatter, adoptSkipped, adoptSkippedDocs, approveBundle, approveWaiver, askAuthor, assignRole, cancelPrBatch, checkBreakdownReaders, coverTraceId, createBackend, createBundle, createInvite, createLinearSite, createMcpConnection, createPrBatch, createProfile, createResetLink, createShareLink, createUrlConnector, deleteBackend, deleteBundle, deleteBundlePlan, deleteFile, deleteGithubApp, deleteGithubConnection, deleteGithubSource, deleteLinearSite, deleteMcpConnection, deleteNotifications, deletePending, deleteProfile, deleteUrlConnector, diffProfileVersions, diffVersions, discardDraft, discardPending, dismissDoc, editBreakdown, estimateRun, exportBreakdown, exportBundle, findCheckConflicts, freshQuestions, getBreakdown, getBreakdownPlan, getBreakdownProposal, getBudget, getBundle, getBundleAccess, getBundleStatus, getContentReviewReport, getFileContent, getFixPrompt, getGithubConnection, getInbox, getInsights, getMe, getMeta, getNotifications, getPrBatch, getProfile, getQuestions, getReviewRequest, getRun, getRunReport, getSettings, getSetup, getShare, getSpecDoc, getThread, getTrace, getVerification, getWorkItem, guessProfile, importBundle, joinShare, listAssumptions, listBackendModels, listBackends, listBreakdownAssignees, listBreakdownLabels, listBreakdownProjects, listBreakdownTargets, listBundles, listBundleThreads, listClaims, listDismissedDocs, listFiles, listFindings, listGithubSources, listHandoffs, listInvites, listLinearSites, listLinearSiteTeams, listMcpConnections, listMcpTools, listPending, listPeople, listPresets, listProfiles, listProfileThreads, listQuestions, listRoles, listRuns, listSkipped, listSkippedDocs, listUrlConnectors, listVerifications, listVersions, listWaivers, markDecision, markInboxItemRead, markInboxSeen, openBundleThread, openProfileThread, type Options, planGithubReview, postGithubReview, postMessage, previewImport, proposeBreakdown, publishBundle, publishSourceMapping, pushBreakdown, putFileContent, readBreakdownTracker, recordPending, rejectWaiver, removeLink, renameFile, renderMarkdown, reportBuild, requestReview, requestVerificationWaiver, requestWaiver, resolveGithubUrl, resolveVerificationTarget, reviewContent, reviewUrl, revokeInvite, revokeShareLink, rollbackProfile, runVerification, setBudget, setBundleProfile, setGithubConnection, setMaintainers, setNotifications, setSettings, setThreadBlocking, setThreadStatus, setVisibility, startGithubApp, startPrBatch, startRun, startSetup, suggestAnswers, suggestBreakdownLabels, suggestFix, suggestFixes, suggestLinks, summarizeDiff, syncGithubSource, takeHandoff, takeHandoffZip, takeWorkItem, testBackend, testNotifications, unassignRole, undismissDoc, updateBackend, updateBreakdown, updateLinearSite, updateMcpConnection, updateProfile, updateUrlConnector, verificationDefaults, withdrawAcknowledgement } from '../sdk.gen';
+import type { AcceptFixData, AcceptFixError, AcceptFixesData, AcceptFixesError, AcceptFixesResponse, AcceptFixResponse, AddGithubSourceData, AddGithubSourceError, AddGithubSourceResponse, AddTraceIdsData, AddTraceIdsError, AddTraceIdsResponse, AdoptFrontmatterData, AdoptFrontmatterError, AdoptFrontmatterResponse, AdoptSkippedData, AdoptSkippedDocsData, AdoptSkippedDocsError, AdoptSkippedDocsResponse, AdoptSkippedError, AdoptSkippedResponse, ApproveBundleData, ApproveBundleError, ApproveBundleResponse, ApproveWaiverData, ApproveWaiverError, ApproveWaiverResponse, AskAuthorData, AskAuthorError, AskAuthorResponse, AssignRoleData, AssignRoleError, AssignRoleResponse, CancelPrBatchData, CancelPrBatchError, CancelPrBatchResponse, CheckBreakdownReadersData, CheckBreakdownReadersError, CheckBreakdownReadersResponse, CoverTraceIdData, CoverTraceIdError, CoverTraceIdResponse, CreateBackendData, CreateBackendError, CreateBackendResponse, CreateBundleData, CreateBundleError, CreateBundleResponse, CreateInviteData, CreateInviteError, CreateInviteResponse, CreateLinearSiteData, CreateLinearSiteError, CreateLinearSiteResponse, CreateMcpConnectionData, CreateMcpConnectionError, CreateMcpConnectionResponse, CreatePrBatchData, CreatePrBatchError, CreatePrBatchResponse, CreateProfileData, CreateProfileError, CreateProfileResponse, CreateResetLinkData, CreateResetLinkError, CreateResetLinkResponse, CreateShareLinkData, CreateShareLinkError, CreateShareLinkResponse, CreateUrlConnectorData, CreateUrlConnectorError, CreateUrlConnectorResponse, DeleteBackendData, DeleteBackendError, DeleteBackendResponse, DeleteBundleData, DeleteBundleError, DeleteBundlePlanData, DeleteBundlePlanError, DeleteBundlePlanResponse, DeleteBundleResponse, DeleteFileData, DeleteFileError, DeleteFileResponse, DeleteGithubAppData, DeleteGithubAppError, DeleteGithubAppResponse, DeleteGithubConnectionData, DeleteGithubConnectionError, DeleteGithubConnectionResponse, DeleteGithubSourceData, DeleteGithubSourceError, DeleteGithubSourceResponse, DeleteLinearSiteData, DeleteLinearSiteError, DeleteLinearSiteResponse, DeleteMcpConnectionData, DeleteMcpConnectionError, DeleteMcpConnectionResponse, DeleteNotificationsData, DeleteNotificationsError, DeleteNotificationsResponse, DeletePendingData, DeletePendingError, DeletePendingResponse, DeleteProfileData, DeleteProfileError, DeleteProfileResponse, DeleteUrlConnectorData, DeleteUrlConnectorError, DeleteUrlConnectorResponse, DiffProfileVersionsData, DiffProfileVersionsError, DiffProfileVersionsResponse, DiffVersionsData, DiffVersionsError, DiffVersionsResponse, DiscardDraftData, DiscardDraftError, DiscardDraftResponse, DiscardPendingData, DiscardPendingError, DiscardPendingResponse, DismissDocData, DismissDocError, DismissDocResponse, EditBreakdownData, EditBreakdownError, EditBreakdownResponse, EstimateRunData, EstimateRunError, EstimateRunResponse, ExportBreakdownData, ExportBreakdownError, ExportBreakdownResponse, ExportBundleData, ExportBundleError, ExportBundleResponse, FindCheckConflictsData, FindCheckConflictsError, FindCheckConflictsResponse, FreshQuestionsData, FreshQuestionsError, FreshQuestionsResponse, GetBreakdownData, GetBreakdownError, GetBreakdownPlanData, GetBreakdownPlanError, GetBreakdownPlanResponse, GetBreakdownProposalData, GetBreakdownProposalError, GetBreakdownProposalResponse, GetBreakdownResponse, GetBudgetData, GetBudgetError, GetBudgetResponse, GetBundleAccessData, GetBundleAccessError, GetBundleAccessResponse, GetBundleData, GetBundleError, GetBundleResponse, GetBundleStatusData, GetBundleStatusError, GetBundleStatusResponse, GetContentReviewReportData, GetContentReviewReportError, GetContentReviewReportResponse, GetFileContentData, GetFileContentError, GetFileContentResponse, GetFixPromptData, GetFixPromptError, GetFixPromptResponse, GetGithubConnectionData, GetGithubConnectionError, GetGithubConnectionResponse, GetInboxData, GetInboxError, GetInboxResponse, GetInsightsData, GetInsightsError, GetInsightsResponse, GetMeData, GetMeError, GetMeResponse, GetMetaData, GetMetaError, GetMetaResponse, GetNotificationsData, GetNotificationsError, GetNotificationsResponse, GetPrBatchData, GetPrBatchError, GetPrBatchResponse, GetProfileData, GetProfileError, GetProfileResponse, GetQuestionsData, GetQuestionsError, GetQuestionsResponse, GetReviewRequestData, GetReviewRequestError, GetReviewRequestResponse, GetRunData, GetRunError, GetRunReportData, GetRunReportError, GetRunReportResponse, GetRunResponse, GetSettingsData, GetSettingsError, GetSettingsResponse, GetSetupData, GetSetupError, GetSetupResponse, GetShareData, GetShareError, GetShareResponse, GetSpecDocData, GetSpecDocError, GetSpecDocResponse, GetThreadData, GetThreadError, GetThreadResponse, GetTraceData, GetTraceError, GetTraceResponse, GetVerificationData, GetVerificationError, GetVerificationResponse, GetWorkItemData, GetWorkItemError, GetWorkItemResponse, GuessProfileData, GuessProfileError, GuessProfileResponse, ImportBundleData, ImportBundleError, ImportBundleResponse, JoinShareData, JoinShareError, JoinShareResponse, ListAssumptionsData, ListAssumptionsError, ListAssumptionsResponse, ListBackendModelsData, ListBackendModelsError, ListBackendModelsResponse, ListBackendsData, ListBackendsError, ListBackendsResponse, ListBreakdownAssigneesData, ListBreakdownAssigneesError, ListBreakdownAssigneesResponse, ListBreakdownLabelsData, ListBreakdownLabelsError, ListBreakdownLabelsResponse, ListBreakdownProjectsData, ListBreakdownProjectsError, ListBreakdownProjectsResponse, ListBreakdownTargetsData, ListBreakdownTargetsError, ListBreakdownTargetsResponse, ListBundlesData, ListBundlesError, ListBundlesResponse, ListBundleThreadsData, ListBundleThreadsError, ListBundleThreadsResponse, ListClaimsData, ListClaimsError, ListClaimsResponse, ListDismissedDocsData, ListDismissedDocsError, ListDismissedDocsResponse, ListFilesData, ListFilesError, ListFilesResponse, ListFindingsData, ListFindingsError, ListFindingsResponse, ListGithubSourcesData, ListGithubSourcesError, ListGithubSourcesResponse, ListHandoffsData, ListHandoffsError, ListHandoffsResponse, ListInvitesData, ListInvitesError, ListInvitesResponse, ListLinearSitesData, ListLinearSitesError, ListLinearSitesResponse, ListLinearSiteTeamsData, ListLinearSiteTeamsError, ListLinearSiteTeamsResponse, ListMcpConnectionsData, ListMcpConnectionsError, ListMcpConnectionsResponse, ListMcpToolsData, ListMcpToolsError, ListMcpToolsResponse, ListPendingData, ListPendingError, ListPendingResponse, ListPeopleData, ListPeopleError, ListPeopleResponse, ListPresetsData, ListPresetsError, ListPresetsResponse, ListProfilesData, ListProfilesError, ListProfilesResponse, ListProfileThreadsData, ListProfileThreadsError, ListProfileThreadsResponse, ListQuestionsData, ListQuestionsError, ListQuestionsResponse, ListRolesData, ListRolesError, ListRolesResponse, ListRunsData, ListRunsError, ListRunsResponse, ListSkippedData, ListSkippedDocsData, ListSkippedDocsError, ListSkippedDocsResponse, ListSkippedError, ListSkippedResponse, ListUrlConnectorsData, ListUrlConnectorsError, ListUrlConnectorsResponse, ListVerificationsData, ListVerificationsError, ListVerificationsResponse, ListVersionsData, ListVersionsError, ListVersionsResponse, ListWaiversData, ListWaiversError, ListWaiversResponse, MarkDecisionData, MarkDecisionError, MarkDecisionResponse, MarkInboxItemReadData, MarkInboxItemReadError, MarkInboxItemReadResponse, MarkInboxSeenData, MarkInboxSeenError, MarkInboxSeenResponse, OpenBundleThreadData, OpenBundleThreadError, OpenBundleThreadResponse, OpenProfileThreadData, OpenProfileThreadError, OpenProfileThreadResponse, PlanGithubReviewData, PlanGithubReviewError, PlanGithubReviewResponse, PostGithubReviewData, PostGithubReviewError, PostGithubReviewResponse, PostMessageData, PostMessageError, PostMessageResponse, PreviewImportData, PreviewImportError, PreviewImportResponse, ProposeBreakdownData, ProposeBreakdownError, ProposeBreakdownResponse, PublishBundleData, PublishBundleError, PublishBundleResponse, PublishSourceMappingData, PublishSourceMappingError, PublishSourceMappingResponse, PushBreakdownData, PushBreakdownError, PushBreakdownResponse, PutFileContentData, PutFileContentError, PutFileContentResponse, ReadBreakdownTrackerData, ReadBreakdownTrackerError, ReadBreakdownTrackerResponse, RecordPendingData, RecordPendingError, RecordPendingResponse, RejectWaiverData, RejectWaiverError, RejectWaiverResponse, RemoveLinkData, RemoveLinkError, RemoveLinkResponse, RenameFileData, RenameFileError, RenameFileResponse, RenderMarkdownData, RenderMarkdownError, RenderMarkdownResponse, ReportBuildData, ReportBuildError, ReportBuildResponse, RequestReviewData, RequestReviewError, RequestReviewResponse, RequestVerificationWaiverData, RequestVerificationWaiverError, RequestVerificationWaiverResponse, RequestWaiverData, RequestWaiverError, RequestWaiverResponse, ResolveGithubUrlData, ResolveGithubUrlError, ResolveGithubUrlResponse, ResolveVerificationTargetData, ResolveVerificationTargetError, ResolveVerificationTargetResponse, ReviewContentData, ReviewContentError, ReviewContentResponse, ReviewUrlData, ReviewUrlError, ReviewUrlResponse, RevokeInviteData, RevokeInviteError, RevokeInviteResponse, RevokeShareLinkData, RevokeShareLinkError, RevokeShareLinkResponse, RollbackProfileData, RollbackProfileError, RollbackProfileResponse, RunVerificationData, RunVerificationError, RunVerificationResponse, SetBudgetData, SetBudgetError, SetBudgetResponse, SetBundleProfileData, SetBundleProfileError, SetBundleProfileResponse, SetGithubConnectionData, SetGithubConnectionError, SetGithubConnectionResponse, SetMaintainersData, SetMaintainersError, SetMaintainersResponse, SetNotificationsData, SetNotificationsError, SetNotificationsResponse, SetSettingsData, SetSettingsError, SetSettingsResponse, SetThreadBlockingData, SetThreadBlockingError, SetThreadBlockingResponse, SetThreadStatusData, SetThreadStatusError, SetThreadStatusResponse, SetVisibilityData, SetVisibilityError, SetVisibilityResponse, StartGithubAppData, StartGithubAppError, StartGithubAppResponse, StartPrBatchData, StartPrBatchError, StartPrBatchResponse, StartRunData, StartRunError, StartRunResponse, StartSetupData, StartSetupError, StartSetupResponse, SuggestAnswersData, SuggestAnswersError, SuggestAnswersResponse, SuggestBreakdownLabelsData, SuggestBreakdownLabelsError, SuggestBreakdownLabelsResponse, SuggestFixData, SuggestFixError, SuggestFixesData, SuggestFixesError, SuggestFixesResponse, SuggestFixResponse, SuggestLinksData, SuggestLinksError, SuggestLinksResponse, SummarizeDiffData, SummarizeDiffError, SummarizeDiffResponse, SyncGithubSourceData, SyncGithubSourceError, SyncGithubSourceResponse, TakeHandoffData, TakeHandoffError, TakeHandoffResponse, TakeHandoffZipData, TakeHandoffZipError, TakeHandoffZipResponse, TakeWorkItemData, TakeWorkItemError, TakeWorkItemResponse, TestBackendData, TestBackendError, TestBackendResponse, TestNotificationsData, TestNotificationsError, TestNotificationsResponse, UnassignRoleData, UnassignRoleError, UnassignRoleResponse, UndismissDocData, UndismissDocError, UndismissDocResponse, UpdateBackendData, UpdateBackendError, UpdateBackendResponse, UpdateBreakdownData, UpdateBreakdownError, UpdateBreakdownResponse, UpdateLinearSiteData, UpdateLinearSiteError, UpdateLinearSiteResponse, UpdateMcpConnectionData, UpdateMcpConnectionError, UpdateMcpConnectionResponse, UpdateProfileData, UpdateProfileError, UpdateProfileResponse, UpdateUrlConnectorData, UpdateUrlConnectorError, UpdateUrlConnectorResponse, VerificationDefaultsData, VerificationDefaultsError, VerificationDefaultsResponse, WithdrawAcknowledgementData, WithdrawAcknowledgementError, WithdrawAcknowledgementResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -304,14 +304,14 @@ export const checkBreakdownReadersMutation = (options?: Partial<Options<CheckBre
     return mutationOptions;
 };
 
-export const listBreakdownTrackersQueryKey = (options: Options<ListBreakdownTrackersData>) => createQueryKey('listBreakdownTrackers', options);
+export const listBreakdownTargetsQueryKey = (options: Options<ListBreakdownTargetsData>) => createQueryKey('listBreakdownTargets', options);
 
 /**
- * The trackers a push can write to, from the admin MCP connections and the GitHub credential.
+ * Where a breakdown can go - each Linear site, and GitHub Issues when Speccy holds a GitHub credential.
  */
-export const listBreakdownTrackersOptions = (options: Options<ListBreakdownTrackersData>) => queryOptions<ListBreakdownTrackersResponse, ListBreakdownTrackersError, ListBreakdownTrackersResponse, ReturnType<typeof listBreakdownTrackersQueryKey>>({
+export const listBreakdownTargetsOptions = (options: Options<ListBreakdownTargetsData>) => queryOptions<ListBreakdownTargetsResponse, ListBreakdownTargetsError, ListBreakdownTargetsResponse, ReturnType<typeof listBreakdownTargetsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listBreakdownTrackers({
+        const { data } = await listBreakdownTargets({
             ...options,
             ...queryKey[0],
             signal,
@@ -319,13 +319,13 @@ export const listBreakdownTrackersOptions = (options: Options<ListBreakdownTrack
         });
         return data;
     },
-    queryKey: listBreakdownTrackersQueryKey(options)
+    queryKey: listBreakdownTargetsQueryKey(options)
 });
 
 export const listBreakdownAssigneesQueryKey = (options: Options<ListBreakdownAssigneesData>) => createQueryKey('listBreakdownAssignees', options);
 
 /**
- * The people and the agents an item can be assigned to, read from the tracker.
+ * The people and the agents an item can be assigned to, read from the breakdown's target.
  */
 export const listBreakdownAssigneesOptions = (options: Options<ListBreakdownAssigneesData>) => queryOptions<ListBreakdownAssigneesResponse, ListBreakdownAssigneesError, ListBreakdownAssigneesResponse, ReturnType<typeof listBreakdownAssigneesQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -340,8 +340,113 @@ export const listBreakdownAssigneesOptions = (options: Options<ListBreakdownAssi
     queryKey: listBreakdownAssigneesQueryKey(options)
 });
 
+export const listBreakdownLabelsQueryKey = (options: Options<ListBreakdownLabelsData>) => createQueryKey('listBreakdownLabels', options);
+
 /**
- * Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+ * The existing labels one work item can take - its Linear team's and the workspace's, or its GitHub repo's.
+ */
+export const listBreakdownLabelsOptions = (options: Options<ListBreakdownLabelsData>) => queryOptions<ListBreakdownLabelsResponse, ListBreakdownLabelsError, ListBreakdownLabelsResponse, ReturnType<typeof listBreakdownLabelsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listBreakdownLabels({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listBreakdownLabelsQueryKey(options)
+});
+
+/**
+ * Suggest labels again for every unpushed item, from the target's existing labels, each with a quote from the doc. A job runs it, as a proposal.
+ */
+export const suggestBreakdownLabelsMutation = (options?: Partial<Options<SuggestBreakdownLabelsData>>): UseMutationOptions<SuggestBreakdownLabelsResponse, SuggestBreakdownLabelsError, Options<SuggestBreakdownLabelsData>> => {
+    const mutationOptions: UseMutationOptions<SuggestBreakdownLabelsResponse, SuggestBreakdownLabelsError, Options<SuggestBreakdownLabelsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await suggestBreakdownLabels({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listBreakdownProjectsQueryKey = (options: Options<ListBreakdownProjectsData>) => createQueryKey('listBreakdownProjects', options);
+
+/**
+ * The open Linear projects of the breakdown's Linear site, to put the breakdown in an existing one.
+ */
+export const listBreakdownProjectsOptions = (options: Options<ListBreakdownProjectsData>) => queryOptions<ListBreakdownProjectsResponse, ListBreakdownProjectsError, ListBreakdownProjectsResponse, ReturnType<typeof listBreakdownProjectsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listBreakdownProjects({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listBreakdownProjectsQueryKey(options)
+});
+
+export const getBreakdownPlanQueryKey = (options: Options<GetBreakdownPlanData>) => createQueryKey('getBreakdownPlan', options);
+
+/**
+ * The change summary - what a push creates and changes in the tracker now. It writes nothing.
+ */
+export const getBreakdownPlanOptions = (options: Options<GetBreakdownPlanData>) => queryOptions<GetBreakdownPlanResponse, GetBreakdownPlanError, GetBreakdownPlanResponse, ReturnType<typeof getBreakdownPlanQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getBreakdownPlan({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getBreakdownPlanQueryKey(options)
+});
+
+/**
+ * Read the pushed issues back from the tracker - their state, assignee, delegate and the blocking relations between them. The tracker owns the dependencies after a push, so the breakdown takes them.
+ */
+export const readBreakdownTrackerMutation = (options?: Partial<Options<ReadBreakdownTrackerData>>): UseMutationOptions<ReadBreakdownTrackerResponse, ReadBreakdownTrackerError, Options<ReadBreakdownTrackerData>> => {
+    const mutationOptions: UseMutationOptions<ReadBreakdownTrackerResponse, ReadBreakdownTrackerError, Options<ReadBreakdownTrackerData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await readBreakdownTracker({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Take one ready item - pushed, every blocker closed, not started, and no agent delegate. Speccy moves it to started in the tracker, assigns the caller, and answers its build packet. Two callers never get the same item.
+ */
+export const takeWorkItemMutation = (options?: Partial<Options<TakeWorkItemData>>): UseMutationOptions<TakeWorkItemResponse, TakeWorkItemError, Options<TakeWorkItemData>> => {
+    const mutationOptions: UseMutationOptions<TakeWorkItemResponse, TakeWorkItemError, Options<TakeWorkItemData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await takeWorkItem({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
  */
 export const pushBreakdownMutation = (options?: Partial<Options<PushBreakdownData>>): UseMutationOptions<PushBreakdownResponse, PushBreakdownError, Options<PushBreakdownData>> => {
     const mutationOptions: UseMutationOptions<PushBreakdownResponse, PushBreakdownError, Options<PushBreakdownData>> = {
@@ -360,7 +465,7 @@ export const pushBreakdownMutation = (options?: Partial<Options<PushBreakdownDat
 export const exportBreakdownQueryKey = (options: Options<ExportBreakdownData>) => createQueryKey('exportBreakdown', options);
 
 /**
- * The breakdown as markdown or CSV, with the same Speccy blocks a push writes, for a team with no tracker connection.
+ * The breakdown as markdown, as CSV, or as a CSV for Jira's importer with Issue Id, Parent and Blocks columns, with the same Speccy blocks a push writes.
  */
 export const exportBreakdownOptions = (options: Options<ExportBreakdownData>) => queryOptions<ExportBreakdownResponse, ExportBreakdownError, ExportBreakdownResponse, ReturnType<typeof exportBreakdownQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -1408,6 +1513,93 @@ export const updateMcpConnectionMutation = (options?: Partial<Options<UpdateMcpC
     };
     return mutationOptions;
 };
+
+export const listLinearSitesQueryKey = (options?: Options<ListLinearSitesData>) => createQueryKey('listLinearSites', options);
+
+/**
+ * List the Linear sites, one for each Linear workspace a breakdown can go to (docs/specs/breakdown-overhaul.md).
+ */
+export const listLinearSitesOptions = (options?: Options<ListLinearSitesData>) => queryOptions<ListLinearSitesResponse, ListLinearSitesError, ListLinearSitesResponse, ReturnType<typeof listLinearSitesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listLinearSites({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listLinearSitesQueryKey(options)
+});
+
+/**
+ * Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+ */
+export const createLinearSiteMutation = (options?: Partial<Options<CreateLinearSiteData>>): UseMutationOptions<CreateLinearSiteResponse, CreateLinearSiteError, Options<CreateLinearSiteData>> => {
+    const mutationOptions: UseMutationOptions<CreateLinearSiteResponse, CreateLinearSiteError, Options<CreateLinearSiteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createLinearSite({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a Linear site. Breakdowns that went to it keep their issue links.
+ */
+export const deleteLinearSiteMutation = (options?: Partial<Options<DeleteLinearSiteData>>): UseMutationOptions<DeleteLinearSiteResponse, DeleteLinearSiteError, Options<DeleteLinearSiteData>> => {
+    const mutationOptions: UseMutationOptions<DeleteLinearSiteResponse, DeleteLinearSiteError, Options<DeleteLinearSiteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteLinearSite({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Change a Linear site. Leave api_key out to keep the stored one.
+ */
+export const updateLinearSiteMutation = (options?: Partial<Options<UpdateLinearSiteData>>): UseMutationOptions<UpdateLinearSiteResponse, UpdateLinearSiteError, Options<UpdateLinearSiteData>> => {
+    const mutationOptions: UseMutationOptions<UpdateLinearSiteResponse, UpdateLinearSiteError, Options<UpdateLinearSiteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateLinearSite({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listLinearSiteTeamsQueryKey = (options: Options<ListLinearSiteTeamsData>) => createQueryKey('listLinearSiteTeams', options);
+
+/**
+ * The teams and the workspace labels of a Linear site, read from Linear, to set its default team, its repo map and its site labels.
+ */
+export const listLinearSiteTeamsOptions = (options: Options<ListLinearSiteTeamsData>) => queryOptions<ListLinearSiteTeamsResponse, ListLinearSiteTeamsError, ListLinearSiteTeamsResponse, ReturnType<typeof listLinearSiteTeamsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listLinearSiteTeams({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listLinearSiteTeamsQueryKey(options)
+});
 
 export const listUrlConnectorsQueryKey = (options?: Options<ListUrlConnectorsData>) => createQueryKey('listUrlConnectors', options);
 

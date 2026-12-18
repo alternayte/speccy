@@ -2,9 +2,11 @@ package breakdown
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -42,6 +44,13 @@ type View struct {
 	Answers  []Answer
 	// Versions are the version numbers of the issues' versions, by version ID.
 	Versions map[uuid.UUID]int64
+	// Repos are the doc's implemented-by repos.
+	Repos []string
+	// Size is the doc's size, and Min and Max the item count range of its profile.
+	Size     string
+	Min, Max int
+	// Site is the Linear site of the target, when the breakdown goes to Linear.
+	Site *site
 }
 
 // view loads the breakdown of docID with the doc it quotes.
@@ -93,7 +102,22 @@ func (a *API) view(ctx context.Context, q store.Querier, docID uuid.UUID) (View,
 	for k, o := range d.prof.Lint.Overrides {
 		overrides[k] = o.Level
 	}
-	v.Findings = checks(s.Body, v.TraceIDs, d.prof.Breakdown.MaxTraceIDs, grammarOn(overrides))
+	v.Repos = d.repos
+	v.Size = string(a.size(ctx, b, d.main))
+	v.Min, v.Max = d.prof.Breakdown.ItemRange(v.Size)
+	r := rules{TraceIDs: v.TraceIDs, Size: v.Size, Min: v.Min, Max: v.Max, Grammar: grammarOn(overrides)}
+	if t := s.Body.Target; t != nil && t.Tracker == TrackerLinear {
+		if st, err := a.loadSite(ctx, t.Site); err == nil {
+			v.Site = &st
+			r.TeamOf = func(repo string) string {
+				if team, _ := st.teamFor(repo); team != nil {
+					return team.ID
+				}
+				return ""
+			}
+		}
+	}
+	v.Findings = checks(s.Body, r)
 	if v.Issues, err = q.ListBreakdownIssues(ctx, s.Row.ID); err != nil {
 		return View{}, err
 	}
@@ -209,7 +233,34 @@ func (a *API) ToAPI(ctx context.Context, v View) api.Breakdown {
 		Epics: []api.BreakdownEpic{}, Items: []api.WorkItem{}, Covered: []api.BreakdownCover{},
 		Findings: []api.BreakdownFinding{}, Coverage: []api.BreakdownCoverage{}, NewTraceIds: nonNil(v.NewIDs),
 		Must: mustCount(v.Findings), CreatedAt: v.Row.CreatedAt.UTC(), UpdatedAt: v.Row.UpdatedAt.UTC(),
-		CoverAnswers: CoverAnswers,
+		CoverAnswers: CoverAnswers, Size: api.BreakdownSize(v.Size), ItemRange: api.ItemRange{Min: v.Min, Max: v.Max},
+	}
+	if t := b.Target; t != nil {
+		np := t.Tracker == TrackerLinear && t.ProjectID == ""
+		at := api.BreakdownTarget{Tracker: api.BreakdownTargetTracker(t.Tracker), Name: "GitHub Issues", NewProject: &np}
+		if t.Tracker == TrackerLinear {
+			at.Name = "Linear"
+			if v.Site != nil {
+				at.Name = v.Site.Row.Name
+			}
+			site := t.Site
+			at.SiteId = &site
+		}
+		if t.ProjectID != "" {
+			at.ProjectId = &t.ProjectID
+		}
+		if t.ProjectName != "" {
+			at.ProjectName = &t.ProjectName
+		}
+		if t.ProjectURL != "" {
+			at.ProjectUrl = &t.ProjectURL
+		}
+		out.Target = &at
+	}
+	if b.TrackerReadAt != "" {
+		if at, err := time.Parse(time.RFC3339, b.TrackerReadAt); err == nil {
+			out.TrackerReadAt = &at
+		}
 	}
 	for _, e := range b.Epics {
 		ae := api.BreakdownEpic{Id: e.ID, Title: e.Title, DefaultAssignee: assigneeAPI(e.Default)}
@@ -258,6 +309,38 @@ func (a *API) itemAPI(ctx context.Context, v View, it Item) api.WorkItem {
 		Repos: nonNil(it.Repos), DependsOn: nonNil(it.DependsOn), Questions: nonNil(it.Questions),
 		Assignee: assigneeAPI(it.Assignee), EffectiveAssignee: assigneeAPI(effective(v.Body, it)),
 		Changed: nonNil(append(append([]string(nil), it.Changed...), v.Changes[it.ID]...)),
+		Labels:  []api.WorkItemLabel{}, Removed: it.Removed, Canceled: it.Canceled,
+		Start:  api.ItemStart{After: waitsFor(v.Body, it)},
+		Prompt: fmt.Sprintf("Build %s: call get_work_item with ref %s and build it.", it.Title, v.Bundle.Slug+"/"+it.ID),
+	}
+	w.Start.Now = len(w.Start.After) == 0
+	if v.Site != nil {
+		for _, name := range v.Site.Labels {
+			w.Labels = append(w.Labels, api.WorkItemLabel{Id: "site:" + name, Name: name, Locked: true})
+		}
+		if t, _ := teamOf(*v.Site, it); t != nil {
+			w.Team = &api.TeamRef{Id: t.ID, Key: t.Key, Name: t.Name}
+		}
+	}
+	for _, l := range it.Labels {
+		al := api.WorkItemLabel{Id: l.ID, Name: l.Name, Suggested: l.Suggested}
+		if l.Quote != "" {
+			q := l.Quote
+			al.Quote = &q
+			hp := nonNil(l.HeadingPath)
+			al.HeadingPath = &hp
+		}
+		w.Labels = append(w.Labels, al)
+	}
+	if t := it.Tracker; t != nil {
+		ts := api.TrackerState{State: t.State, StateType: t.StateType}
+		if t.Assignee != "" {
+			ts.Assignee = &t.Assignee
+		}
+		if t.Delegate != "" {
+			ts.Delegate = &t.Delegate
+		}
+		w.TrackerState = &ts
 	}
 	if it.Note != "" {
 		w.Note = &it.Note
@@ -281,6 +364,7 @@ func (a *API) itemAPI(ctx context.Context, v View, it Item) api.WorkItem {
 	}
 	if is := v.issueOf("item", it.ID); is != nil {
 		w.Issue = v.issueAPI(*is)
+		w.Prompt = fmt.Sprintf("Build %s %s: call get_work_item with ref %s and build it.", is.IssueKey, it.Title, is.IssueKey)
 	}
 	return w
 }
@@ -295,4 +379,12 @@ func assigneeAPI(as *Assignee) *api.Assignee {
 func (v View) issueAPI(is pgdb.BreakdownIssue) *api.PushedIssue {
 	return &api.PushedIssue{Tracker: api.PushedIssueTracker(is.Tracker), Key: is.IssueKey, Url: is.IssueUrl,
 		HandoffId: is.HandoffID, VersionNumber: v.Versions[is.VersionID], CreatedAt: is.CreatedAt.UTC()}
+}
+
+// size is the doc's size, as a review reads it.
+func (a *API) size(ctx context.Context, b pgdb.SpecDoc, main []byte) kernel.Size {
+	if a.Reviews == nil {
+		return review.InferSize(main, 0)
+	}
+	return a.Reviews.Size(ctx, b, main)
 }

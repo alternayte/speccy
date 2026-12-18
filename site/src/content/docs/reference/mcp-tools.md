@@ -179,6 +179,14 @@ List the waivers of a bundle, newest first: each with its check, section, reason
 |---|---|---|---|
 | `bundle` | string | yes | the spec doc's slug or ID, or its bundle's ID: the web app URL /bundles/<bundle ID>/docs/<doc ID> shows both |
 
+## `plan_breakdown`
+
+Get the change summary of a breakdown: what a push creates and changes in its tracker now - the Linear project and milestones, each new issue with its team or repo, labels and delegate, the blocking relations, the rewrites of unstarted issues and the comments on started ones after a new doc version, and the removed items it can cancel. blocking says why a push cannot run. Show it to the person before a push.
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `bundle` | string | yes | the spec doc's slug or ID, or its bundle's ID: the web app URL /bundles/<bundle ID>/docs/<doc ID> shows both |
+
 ## `post_message`
 
 Post a message to a thread, or open a thread on a bundle when no thread_id is given.
@@ -203,24 +211,25 @@ Prepare a GitHub review of a pull request source, as the person: a pending revie
 
 ## `propose_breakdown`
 
-Propose a breakdown of a Build Ready doc: epics, and work items under them. Each work item holds its trace IDs, its acceptance criteria quoted from the doc, the agreed build answers, its target repo, its dependencies and its open questions. A doc that is not Build Ready is refused with its MUST count; acknowledged proposes it anyway. The answer is the draft with its findings: a MUST finding blocks the push. A new proposal replaces a breakdown that has no pushed issue. It waits up to 45 seconds; a longer proposal answers status running, and get_breakdown answers the breakdown when it ends.
+Propose a breakdown of a Build Ready doc: epics, and work items under them. One work item is one agent session, and the doc's size sets how many items it takes. Each work item holds its trace IDs, its acceptance criteria quoted from the doc, the agreed build answers, its target repo, its dependencies, its open questions, and labels suggested from the tracker with a quote from the doc. tracker (linear or github) and site_id name where the breakdown goes; leave them out for the bundle's last target. A doc that is not Build Ready is refused with its MUST count; acknowledged proposes it anyway. The answer is the draft with its findings: a MUST finding blocks the push. A new proposal replaces a breakdown that has no pushed issue. It waits up to 45 seconds; a longer proposal answers status running, and get_breakdown answers the breakdown when it ends.
 
 | Input | Type | Required | Meaning |
 |---|---|---|---|
 | `acknowledged` | boolean |  | propose it although the doc is not Build Ready. The breakdown stores the verdict |
 | `bundle` | string | yes | the spec doc's slug or ID, or its bundle's ID: the web app URL /bundles/<bundle ID>/docs/<doc ID> shows both |
+| `site_id` | string |  | the ID of the Linear site, when the tracker is linear |
+| `tracker` | string |  | linear or github: where the breakdown goes |
 
 ## `push_breakdown`
 
-Push the breakdown to a tracker: create the epics and the work items that have no issue yet, with their dependencies and assignees. tracker is linear, jira or github; target is the Linear team, the Jira project URL, or the GitHub repo. A push never edits or closes an issue, and records one handoff with the label breakdown. It is refused while the breakdown has a MUST finding or is stale. Push only when the person tells you to push this breakdown.
+Push the breakdown: apply its change summary in the breakdown's tracker. cancel names the removed items whose issues to cancel. It records one handoff with the label breakdown when it creates an issue. It is refused while the breakdown has a MUST finding, is stale, or another push runs. Push only when the person tells you to push this breakdown, after they saw the change summary.
 
 | Input | Type | Required | Meaning |
 |---|---|---|---|
 | `acknowledged` | boolean |  | push although the doc is not Build Ready. The handoff stores the verdict |
 | `based_on` | integer | yes | the revision of the breakdown the person approved |
 | `bundle` | string | yes | the spec doc's slug or ID, or its bundle's ID: the web app URL /bundles/<bundle ID>/docs/<doc ID> shows both |
-| `target` | string | yes | the Linear team, the Jira project URL, or the GitHub repo as owner/name |
-| `tracker` | string | yes | linear, jira or github |
+| `cancel` | null or array |  | the removed items whose issues the push cancels |
 
 ## `report_build`
 
@@ -302,9 +311,17 @@ Save one file of a bundle that Speccy stores, as a new version. Give the version
 | `content` | string | yes | the whole new text of the file |
 | `path` | string | yes | the file in the bundle, such as SPEC.md |
 
+## `take_work_item`
+
+Take the next ready work item of a pushed breakdown and get its build packet: an item whose blockers are all closed, that is not started, and that no agent is delegated. Speccy moves its issue to started and assigns you, so a second session never gets the same item. Build only the item it returns.
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `bundle` | string | yes | the spec doc's slug or ID, or its bundle's ID: the web app URL /bundles/<bundle ID>/docs/<doc ID> shows both |
+
 ## `update_breakdown`
 
-Edit the breakdown of a doc. Pass based_on, the revision you read, and ops, applied in order and all or none: split (item, trace_ids, title), merge (item, into), move_trace (trace_id, from, to; empty is no item), reorder (item, before), set_dependencies (item, depends_on), set_assignee (item, assignee), set_epic_default (epic, assignee), set_note (item, note), set_title (item or epic, title), set_repos (item, repos), move_item (item, epic), add_epic (title), remove_item (item), cover (trace_id, answer out_of_scope, covered_elsewhere or no_build, and the person's reason), uncover (trace_id). A criterion is a quote: to change one, change the doc. Pass to_current_version instead of ops to move a stale breakdown to the doc's current version. Make only the changes the person asked for.
+Edit the breakdown of a doc. Pass based_on, the revision you read, and ops, applied in order and all or none: split (item, trace_ids, title), merge (item, into), move_trace (trace_id, from, to; empty is no item), reorder (item, before), set_dependencies (item, depends_on), set_assignee (item, assignee), set_epic_default (epic, assignee), set_note (item, note), set_title (item or epic, title), set_repos (item, repos), move_item (item, epic), add_epic (title), remove_item (item), cover (trace_id, answer out_of_scope, covered_elsewhere or no_build, and the person's reason), uncover (trace_id), set_target (tracker linear or github, site, project: an existing Linear project ID or empty for a new one), add_label (item, label with id and name), remove_label (item, label_id). A dependency between two pushed items is written to the tracker at once. A criterion is a quote: to change one, change the doc. Pass to_current_version instead of ops to move a stale breakdown to the doc's current version. Make only the changes the person asked for.
 
 | Input | Type | Required | Meaning |
 |---|---|---|---|

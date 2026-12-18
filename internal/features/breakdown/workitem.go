@@ -3,6 +3,7 @@ package breakdown
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/url"
 	"path"
@@ -115,6 +116,15 @@ func (a *API) TraceIDs(ctx context.Context, ref string) (docID uuid.UUID, ids []
 	if err != nil {
 		return uuid.Nil, nil, "", err
 	}
+	if r.Issue != nil {
+		// A pushed item builds the trace IDs its issue quotes.
+		var pinnedIDs []string
+		if json.Unmarshal(r.Issue.TraceIds, &pinnedIDs) == nil && len(pinnedIDs) > 0 {
+			cp := *it
+			cp.TraceIDs = pinnedIDs
+			it = &cp
+		}
+	}
 	if len(it.TraceIDs) == 0 {
 		return uuid.Nil, nil, "", kernel.Invalid("no_trace_ids",
 			"The work item %s/%s has no trace ID, so a verification run cannot scope to it.", b.Slug, it.ID)
@@ -140,6 +150,9 @@ func (a *API) WorkItem(ctx context.Context, ref string) (api.WorkItemPacket, err
 		VersionNumber: v.VersionNumber, CurrentVersionNumber: v.CurrentVersion, MainDoc: v.Bundle.DocPath,
 		Links: []api.PacketLink{}, ExternalLinks: []api.PacketExternalLink{}}
 	if r.Issue != nil {
+		// The issue quotes the criteria of the version it was pushed from, or last rewritten
+		// from: the packet gives those, with the doc at that version.
+		pinnedItem(&out.Item, *r.Issue)
 		pinned = r.Issue.VersionID
 		out.VersionNumber = v.Versions[pinned]
 		id := r.Issue.HandoffID
@@ -176,4 +189,30 @@ func (a *API) WorkItem(ctx context.Context, ref string) (api.WorkItemPacket, err
 		}
 	}
 	return out, nil
+}
+
+// pinnedItem sets the criteria and the trace IDs of an item to those its issue quotes. An issue
+// pushed before Speccy stored its criteria keeps the breakdown's.
+func pinnedItem(w *api.WorkItem, row pgdb.BreakdownIssue) {
+	var crit []Criterion
+	if json.Unmarshal(row.Criteria, &crit) != nil || len(crit) == 0 {
+		return
+	}
+	w.Criteria = []api.WorkItemCriterion{}
+	for _, c := range crit {
+		ac := api.WorkItemCriterion{Quote: c.Quote, HeadingPath: nonNil(c.HeadingPath)}
+		if c.TraceID != "" {
+			id := c.TraceID
+			ac.TraceId = &id
+		}
+		if c.Doc != "" {
+			d := c.Doc
+			ac.Doc = &d
+		}
+		w.Criteria = append(w.Criteria, ac)
+	}
+	var ids []string
+	if json.Unmarshal(row.TraceIds, &ids) == nil {
+		w.TraceIds = nonNil(ids)
+	}
 }

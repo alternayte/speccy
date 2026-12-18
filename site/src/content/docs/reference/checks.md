@@ -731,9 +731,9 @@ To fix a finding: Change the doc so the item's criteria answer the point the rea
 - Profiles: every profile
 - Fix kind: answer
 
-Each work item changes one repo.
+Each work item changes the repos of one Linear team, or one repo when the breakdown goes to GitHub Issues.
 
-To fix a finding: Split the item into one item per repo.
+To fix a finding: Split the item into one item per team, or per repo on GitHub.
 
 <h3 id="breakdown.orphan"><code>breakdown.orphan</code></h3>
 
@@ -751,9 +751,9 @@ To fix a finding: Move a trace ID into the item, or remove the item.
 - Profiles: every profile
 - Fix kind: answer
 
-No work item holds more trace IDs than the profile's breakdown.max_trace_ids.
+The breakdown holds as many work items as the profile's breakdown.items range allows for the doc's size. One work item is one agent session.
 
-To fix a finding: Split the item.
+To fix a finding: Merge the items of one section that do not depend on each other, or split the largest item where a dependency or another team divides it.
 
 <h3 id="breakdown.testable"><code>breakdown.testable</code></h3>
 

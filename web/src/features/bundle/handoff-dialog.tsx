@@ -142,8 +142,8 @@ export function HandoffDialog({
               More than one pull request
             </h3>
             <p className="mt-1 text-xs text-ink-2">
-              Break the doc into epics and work items, and push them to Linear, Jira or GitHub Issues. Each issue quotes
-              its criteria from the doc.
+              Break the doc into epics and work items, and push them to Linear or GitHub Issues. Each issue quotes its
+              criteria from the doc.
             </p>
             <Button
               size="sm"

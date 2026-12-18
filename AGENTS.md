@@ -102,3 +102,7 @@ Tools: Go 1.26.2, Node 24+, just 1.58, golangci-lint v2.12.2. pnpm 12.4.2 runs t
 - GitHub review: the pending review Speccy prepares on a pull request as the reviewer, which the reviewer submits on GitHub. Avoid: PR comments, posted review.
 - Connector: an admin-configured way for a review to read context from outside the bundle, either an MCP connection or a URL connector. Avoid: integration, context source, data source.
 - URL connector: a connector that reads a doc index, such as an llms.txt, on the web or in a GitHub repo, with no MCP server. Avoid: llms.txt source, URL source, web source.
+- Linear site: one Linear workspace that Speccy writes to with one pasted API key, with its default team, its repo → team map and its site labels. Avoid: Linear connection, tracker connection, Linear workspace.
+- Site label: a label that a Linear site puts on every pushed issue, locked on the breakdown screen. Avoid: default label, fixed label.
+- Change summary: the list of what a push or a sync creates and changes in the tracker, shown before it runs. Avoid: preview, dry run, diff.
+- Ready item: a pushed work item whose blockers are all closed, which is not started and has no agent delegate, so take_work_item can hand it out. Avoid: next item, available item, unblocked item.

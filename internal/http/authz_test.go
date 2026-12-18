@@ -244,14 +244,14 @@ func (env *hostedEnv) do(t *testing.T, op operation, a kernel.Actor) (int, []byt
 	path := strings.NewReplacer(
 		"{bundleId}", env.bundle.BundleID.String(), "{docId}", env.bundle.ID.String(), "{runId}", env.run.ID.String(), "{token}", "not-a-token",
 		"{connectionId}", uuid.NewString(), "{backendId}", uuid.NewString(), "{inviteId}", uuid.NewString(), "{role}", "reviewer",
-		"{threadId}", env.thread, "{waiverId}", env.waiver, "{key}", "sdd", "{findingId}", env.finding, "{sourceId}", uuid.NewString(), "{reviewId}", uuid.NewString(), "{handoffId}", uuid.NewString(), "{batchId}", uuid.NewString(),
+		"{threadId}", env.thread, "{waiverId}", env.waiver, "{key}", "sdd", "{findingId}", env.finding, "{sourceId}", uuid.NewString(), "{reviewId}", uuid.NewString(), "{handoffId}", uuid.NewString(), "{batchId}", uuid.NewString(), "{siteId}", uuid.NewString(),
 	).Replace(op.path)
 	query := "?path=SPEC.md&base_version=" + env.bundle.CurrentVersionID.UUID.String() +
 		"&from=" + env.bundle.CurrentVersionID.UUID.String() + "&to=" + env.bundle.CurrentVersionID.UUID.String() +
 		// A slug that never matches: the probe reaches the role check and stops before it
 		// deletes the bundle every other case needs.
 		"&slug=not-the-slug&from_version=1&to_version=1&kind=implements&target=prd&url=https://github.com/acme/specs/pull/1" +
-		"&format=markdown&tracker=linear&ref=not-a-work-item"
+		"&format=markdown&tracker=linear&ref=not-a-work-item&item=i1"
 	var body *bytes.Reader
 	switch op.method {
 	case "POST", "PUT", "PATCH":

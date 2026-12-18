@@ -628,6 +628,7 @@ var sharedWords = map[string]bool{
 	"symbol": true, "tag": true, "template": true, "timeline": true, "todo": true, "unknown": true,
 	"unreachable": true, "locator": true, "reason": true, "failure": true,
 	"master": true, "primary": true, "proxy": true, "secondary": true,
+	"preview": true, "diff": true,
 }
 
 var domainLineRe = regexp.MustCompile(`^- ([^:]+): .*Avoid(?: anywhere)?: (.+)\.$`)

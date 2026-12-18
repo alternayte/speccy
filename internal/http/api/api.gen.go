@@ -164,6 +164,27 @@ func (e BackendKind) Valid() bool {
 	}
 }
 
+// Defines values for BreakdownSize.
+const (
+	BreakdownSizeApp        BreakdownSize = "app"
+	BreakdownSizeFeature    BreakdownSize = "feature"
+	BreakdownSizeInitiative BreakdownSize = "initiative"
+)
+
+// Valid indicates whether the value is a known member of the BreakdownSize enum.
+func (e BreakdownSize) Valid() bool {
+	switch e {
+	case BreakdownSizeApp:
+		return true
+	case BreakdownSizeFeature:
+		return true
+	case BreakdownSizeInitiative:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BreakdownCoverAnswer.
 const (
 	BreakdownCoverAnswerCoveredElsewhere BreakdownCoverAnswer = "covered_elsewhere"
@@ -230,11 +251,13 @@ func (e BreakdownOpAnswer) Valid() bool {
 // Defines values for BreakdownOpOp.
 const (
 	AddEpic         BreakdownOpOp = "add_epic"
+	AddLabel        BreakdownOpOp = "add_label"
 	Cover           BreakdownOpOp = "cover"
 	Merge           BreakdownOpOp = "merge"
 	MoveItem        BreakdownOpOp = "move_item"
 	MoveTrace       BreakdownOpOp = "move_trace"
 	RemoveItem      BreakdownOpOp = "remove_item"
+	RemoveLabel     BreakdownOpOp = "remove_label"
 	RenameEpic      BreakdownOpOp = "rename_epic"
 	Reorder         BreakdownOpOp = "reorder"
 	SetAssignee     BreakdownOpOp = "set_assignee"
@@ -242,6 +265,7 @@ const (
 	SetEpicDefault  BreakdownOpOp = "set_epic_default"
 	SetNote         BreakdownOpOp = "set_note"
 	SetRepos        BreakdownOpOp = "set_repos"
+	SetTarget       BreakdownOpOp = "set_target"
 	SetTitle        BreakdownOpOp = "set_title"
 	Split           BreakdownOpOp = "split"
 	Uncover         BreakdownOpOp = "uncover"
@@ -252,6 +276,8 @@ func (e BreakdownOpOp) Valid() bool {
 	switch e {
 	case AddEpic:
 		return true
+	case AddLabel:
+		return true
 	case Cover:
 		return true
 	case Merge:
@@ -261,6 +287,8 @@ func (e BreakdownOpOp) Valid() bool {
 	case MoveTrace:
 		return true
 	case RemoveItem:
+		return true
+	case RemoveLabel:
 		return true
 	case RenameEpic:
 		return true
@@ -276,11 +304,49 @@ func (e BreakdownOpOp) Valid() bool {
 		return true
 	case SetRepos:
 		return true
+	case SetTarget:
+		return true
 	case SetTitle:
 		return true
 	case Split:
 		return true
 	case Uncover:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreakdownOpTracker.
+const (
+	BreakdownOpTrackerGithub BreakdownOpTracker = "github"
+	BreakdownOpTrackerLinear BreakdownOpTracker = "linear"
+)
+
+// Valid indicates whether the value is a known member of the BreakdownOpTracker enum.
+func (e BreakdownOpTracker) Valid() bool {
+	switch e {
+	case BreakdownOpTrackerGithub:
+		return true
+	case BreakdownOpTrackerLinear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreakdownProposalKind.
+const (
+	BreakdownProposalKindBreakdown BreakdownProposalKind = "breakdown"
+	BreakdownProposalKindLabels    BreakdownProposalKind = "labels"
+)
+
+// Valid indicates whether the value is a known member of the BreakdownProposalKind enum.
+func (e BreakdownProposalKind) Valid() bool {
+	switch e {
+	case BreakdownProposalKindBreakdown:
+		return true
+	case BreakdownProposalKindLabels:
 		return true
 	default:
 		return false
@@ -305,6 +371,24 @@ func (e BreakdownProposalStatus) Valid() bool {
 	case BreakdownProposalStatusQueued:
 		return true
 	case BreakdownProposalStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BreakdownTargetTracker.
+const (
+	BreakdownTargetTrackerGithub BreakdownTargetTracker = "github"
+	BreakdownTargetTrackerLinear BreakdownTargetTracker = "linear"
+)
+
+// Valid indicates whether the value is a known member of the BreakdownTargetTracker enum.
+func (e BreakdownTargetTracker) Valid() bool {
+	switch e {
+	case BreakdownTargetTrackerGithub:
+		return true
+	case BreakdownTargetTrackerLinear:
 		return true
 	default:
 		return false
@@ -572,6 +656,24 @@ func (e ChangeStatus) Valid() bool {
 	case Removed:
 		return true
 	case Unchanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChangeSummaryTracker.
+const (
+	ChangeSummaryTrackerGithub ChangeSummaryTracker = "github"
+	ChangeSummaryTrackerLinear ChangeSummaryTracker = "linear"
+)
+
+// Valid indicates whether the value is a known member of the ChangeSummaryTracker enum.
+func (e ChangeSummaryTracker) Valid() bool {
+	switch e {
+	case ChangeSummaryTrackerGithub:
+		return true
+	case ChangeSummaryTrackerLinear:
 		return true
 	default:
 		return false
@@ -1415,6 +1517,24 @@ func (e PrSettingsLevels) Valid() bool {
 	}
 }
 
+// Defines values for ProposeBreakdownRequestTracker.
+const (
+	ProposeBreakdownRequestTrackerGithub ProposeBreakdownRequestTracker = "github"
+	ProposeBreakdownRequestTrackerLinear ProposeBreakdownRequestTracker = "linear"
+)
+
+// Valid indicates whether the value is a known member of the ProposeBreakdownRequestTracker enum.
+func (e ProposeBreakdownRequestTracker) Valid() bool {
+	switch e {
+	case ProposeBreakdownRequestTrackerGithub:
+		return true
+	case ProposeBreakdownRequestTrackerLinear:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PullInfoState.
 const (
 	PullInfoStateClosed PullInfoState = "closed"
@@ -1436,31 +1556,9 @@ func (e PullInfoState) Valid() bool {
 	}
 }
 
-// Defines values for PushBreakdownRequestTracker.
-const (
-	PushBreakdownRequestTrackerGithub PushBreakdownRequestTracker = "github"
-	PushBreakdownRequestTrackerJira   PushBreakdownRequestTracker = "jira"
-	PushBreakdownRequestTrackerLinear PushBreakdownRequestTracker = "linear"
-)
-
-// Valid indicates whether the value is a known member of the PushBreakdownRequestTracker enum.
-func (e PushBreakdownRequestTracker) Valid() bool {
-	switch e {
-	case PushBreakdownRequestTrackerGithub:
-		return true
-	case PushBreakdownRequestTrackerJira:
-		return true
-	case PushBreakdownRequestTrackerLinear:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for PushedIssueTracker.
 const (
 	PushedIssueTrackerGithub PushedIssueTracker = "github"
-	PushedIssueTrackerJira   PushedIssueTracker = "jira"
 	PushedIssueTrackerLinear PushedIssueTracker = "linear"
 )
 
@@ -1468,8 +1566,6 @@ const (
 func (e PushedIssueTracker) Valid() bool {
 	switch e {
 	case PushedIssueTrackerGithub:
-		return true
-	case PushedIssueTrackerJira:
 		return true
 	case PushedIssueTrackerLinear:
 		return true
@@ -1742,6 +1838,24 @@ func (e StartRunRequestStages) Valid() bool {
 	}
 }
 
+// Defines values for TargetTracker.
+const (
+	TargetTrackerGithub TargetTracker = "github"
+	TargetTrackerLinear TargetTracker = "linear"
+)
+
+// Valid indicates whether the value is a known member of the TargetTracker enum.
+func (e TargetTracker) Valid() bool {
+	switch e {
+	case TargetTrackerGithub:
+		return true
+	case TargetTrackerLinear:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ThreadAddressedTo.
 const (
 	ThreadAddressedToAi     ThreadAddressedTo = "ai"
@@ -1958,27 +2072,6 @@ func (e TraceCellState) Valid() bool {
 	case TraceCellStateOutOfScope:
 		return true
 	case TraceCellStateReferenced:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for TrackerKind.
-const (
-	TrackerKindGithub TrackerKind = "github"
-	TrackerKindJira   TrackerKind = "jira"
-	TrackerKindLinear TrackerKind = "linear"
-)
-
-// Valid indicates whether the value is a known member of the TrackerKind enum.
-func (e TrackerKind) Valid() bool {
-	switch e {
-	case TrackerKindGithub:
-		return true
-	case TrackerKindJira:
-		return true
-	case TrackerKindLinear:
 		return true
 	default:
 		return false
@@ -2708,6 +2801,7 @@ type Breakdown struct {
 	Epics                []BreakdownEpic    `json:"epics"`
 	Findings             []BreakdownFinding `json:"findings"`
 	Id                   openapi_types.UUID `json:"id"`
+	ItemRange            ItemRange          `json:"item_range"`
 	Items                []WorkItem         `json:"items"`
 
 	// Must The MUST findings. A push is refused while it is above 0.
@@ -2719,10 +2813,19 @@ type Breakdown struct {
 	// Revision Pass it as based_on with an edit.
 	Revision int64 `json:"revision"`
 
+	// Size The doc's size, which sets the item count range.
+	Size BreakdownSize `json:"size"`
+
 	// Stale The doc has a newer version than the one the breakdown quotes.
-	Stale     bool      `json:"stale"`
-	Title     string    `json:"title"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Stale bool `json:"stale"`
+
+	// Target Where the breakdown goes. A Linear site with a new or an existing project, or GitHub Issues.
+	Target *BreakdownTarget `json:"target,omitempty"`
+	Title  string           `json:"title"`
+
+	// TrackerReadAt When Speccy last read the pushed issues back from the tracker.
+	TrackerReadAt *time.Time `json:"tracker_read_at,omitempty"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 
 	// Verdict The verdict the breakdown was taken at.
 	Verdict string `json:"verdict"`
@@ -2730,6 +2833,9 @@ type Breakdown struct {
 	// VersionNumber The doc version the breakdown quotes.
 	VersionNumber int64 `json:"version_number"`
 }
+
+// BreakdownSize The doc's size, which sets the item count range.
+type BreakdownSize string
 
 // BreakdownCover defines model for BreakdownCover.
 type BreakdownCover struct {
@@ -2778,7 +2884,7 @@ type BreakdownFinding struct {
 // BreakdownFindingLevel defines model for BreakdownFinding.Level.
 type BreakdownFindingLevel string
 
-// BreakdownOp One edit. split moves trace_ids of item to a new item. merge moves item into into. move_trace moves trace_id from one item to another ("" is no item). reorder puts item before before ("" is the end). set_dependencies, set_assignee, set_epic_default, set_note, set_title (of item, or of epic), set_repos and move_item (to epic) set one field. add_epic adds an epic with title. remove_item removes an item with no trace ID. cover says trace_id needs no item, with answer and reason; uncover takes that back.
+// BreakdownOp One edit. set_target sets where the breakdown goes (tracker, site, project: an existing Linear project ID, or empty for a new one). add_label adds an existing label to item; remove_label removes label_id from item, and a removed suggestion stays removed. split moves trace_ids of item to a new item. merge moves item into into. move_trace moves trace_id from one item to another ("" is no item). reorder puts item before before ("" is the end). set_dependencies, set_assignee, set_epic_default, set_note, set_title (of item, or of epic), set_repos and move_item (to epic) set one field. add_epic adds an epic with title. remove_item removes an item with no trace ID. cover says trace_id needs no item, with answer and reason; uncover takes that back.
 type BreakdownOp struct {
 	Answer    *BreakdownOpAnswer `json:"answer,omitempty"`
 	Assignee  *Assignee          `json:"assignee,omitempty"`
@@ -2788,14 +2894,22 @@ type BreakdownOp struct {
 	From      *string            `json:"from,omitempty"`
 	Into      *string            `json:"into,omitempty"`
 	Item      *string            `json:"item,omitempty"`
-	Note      *string            `json:"note,omitempty"`
-	Op        BreakdownOpOp      `json:"op"`
-	Reason    *string            `json:"reason,omitempty"`
-	Repos     *[]string          `json:"repos,omitempty"`
-	Title     *string            `json:"title,omitempty"`
-	To        *string            `json:"to,omitempty"`
-	TraceId   *string            `json:"trace_id,omitempty"`
-	TraceIds  *[]string          `json:"trace_ids,omitempty"`
+	Label     *struct {
+		Id   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"label,omitempty"`
+	LabelId  *string             `json:"label_id,omitempty"`
+	Note     *string             `json:"note,omitempty"`
+	Op       BreakdownOpOp       `json:"op"`
+	Project  *string             `json:"project,omitempty"`
+	Reason   *string             `json:"reason,omitempty"`
+	Repos    *[]string           `json:"repos,omitempty"`
+	Site     *openapi_types.UUID `json:"site,omitempty"`
+	Title    *string             `json:"title,omitempty"`
+	To       *string             `json:"to,omitempty"`
+	TraceId  *string             `json:"trace_id,omitempty"`
+	TraceIds *[]string           `json:"trace_ids,omitempty"`
+	Tracker  *BreakdownOpTracker `json:"tracker,omitempty"`
 }
 
 // BreakdownOpAnswer defines model for BreakdownOp.Answer.
@@ -2804,19 +2918,47 @@ type BreakdownOpAnswer string
 // BreakdownOpOp defines model for BreakdownOp.Op.
 type BreakdownOpOp string
 
+// BreakdownOpTracker defines model for BreakdownOp.Tracker.
+type BreakdownOpTracker string
+
 // BreakdownProposal One breakdown proposal that a job makes.
 type BreakdownProposal struct {
 	CreatedAt time.Time `json:"created_at"`
 
 	// Error Why the proposal failed, when the status is failed.
-	Error      *string                 `json:"error,omitempty"`
-	FinishedAt *time.Time              `json:"finished_at,omitempty"`
-	Id         openapi_types.UUID      `json:"id"`
-	Status     BreakdownProposalStatus `json:"status"`
+	Error      *string            `json:"error,omitempty"`
+	FinishedAt *time.Time         `json:"finished_at,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// Kind A new breakdown, or a new label suggestion for the existing one.
+	Kind   *BreakdownProposalKind  `json:"kind,omitempty"`
+	Status BreakdownProposalStatus `json:"status"`
 }
+
+// BreakdownProposalKind A new breakdown, or a new label suggestion for the existing one.
+type BreakdownProposalKind string
 
 // BreakdownProposalStatus defines model for BreakdownProposal.Status.
 type BreakdownProposalStatus string
+
+// BreakdownTarget Where the breakdown goes. A Linear site with a new or an existing project, or GitHub Issues.
+type BreakdownTarget struct {
+	// Name The Linear site's name, or GitHub Issues.
+	Name string `json:"name"`
+
+	// NewProject The push creates a new project named after the doc.
+	NewProject *bool `json:"new_project,omitempty"`
+
+	// ProjectId The existing Linear project the person picked, or the project a push created.
+	ProjectId   *string                `json:"project_id,omitempty"`
+	ProjectName *string                `json:"project_name,omitempty"`
+	ProjectUrl  *string                `json:"project_url,omitempty"`
+	SiteId      *openapi_types.UUID    `json:"site_id,omitempty"`
+	Tracker     BreakdownTargetTracker `json:"tracker"`
+}
+
+// BreakdownTargetTracker defines model for BreakdownTarget.Tracker.
+type BreakdownTargetTracker string
 
 // Budget defines model for Budget.
 type Budget struct {
@@ -3139,6 +3281,65 @@ type CategoryCount struct {
 
 // ChangeStatus defines model for ChangeStatus.
 type ChangeStatus string
+
+// ChangeSummary What a push creates and changes in the tracker now.
+type ChangeSummary struct {
+	// Blocking Why the push cannot run now. Empty when it can.
+	Blocking []string `json:"blocking"`
+
+	// Cancels Pushed items that left the doc. The push cancels the ones the caller names.
+	Cancels []SummaryIssue `json:"cancels"`
+
+	// Comments Started issues that get a comment naming the criteria that changed.
+	Comments []SummaryIssue `json:"comments"`
+
+	// Issues The issues the push creates, in dependency order.
+	Issues []struct {
+		Assignee  *string  `json:"assignee,omitempty"`
+		Delegate  *string  `json:"delegate,omitempty"`
+		Item      string   `json:"item"`
+		Labels    []string `json:"labels"`
+		Milestone *string  `json:"milestone,omitempty"`
+
+		// Notes What the person must know, such as a repo that maps to no team.
+		Notes []string `json:"notes"`
+		Repo  *string  `json:"repo,omitempty"`
+		Team  *TeamRef `json:"team,omitempty"`
+		Title string   `json:"title"`
+	} `json:"issues"`
+	Milestones []struct {
+		Epic  string `json:"epic"`
+		Title string `json:"title"`
+	} `json:"milestones"`
+
+	// Nothing The push would change nothing.
+	Nothing bool `json:"nothing"`
+
+	// ParentRepo On GitHub, the repo that holds the epics' parent issues.
+	ParentRepo *string `json:"parent_repo,omitempty"`
+	Project    *struct {
+		Name string  `json:"name"`
+		New  bool    `json:"new"`
+		Url  *string `json:"url,omitempty"`
+	} `json:"project,omitempty"`
+	Relations []struct {
+		Blocked string `json:"blocked"`
+		Blocker string `json:"blocker"`
+	} `json:"relations"`
+
+	// Rewrites Unstarted issues whose text the push rewrites from the doc's newer version.
+	Rewrites []SummaryIssue `json:"rewrites"`
+
+	// SiteLabels Site labels the push creates because the Linear workspace lacks them.
+	SiteLabels []string             `json:"site_labels"`
+	Tracker    ChangeSummaryTracker `json:"tracker"`
+
+	// Where The Linear site's name, or GitHub Issues.
+	Where string `json:"where"`
+}
+
+// ChangeSummaryTracker defines model for ChangeSummary.Tracker.
+type ChangeSummaryTracker string
 
 // CheckConflicts defines model for CheckConflicts.
 type CheckConflicts struct {
@@ -3851,6 +4052,31 @@ type InviteRole string
 // InviteStatus defines model for Invite.Status.
 type InviteStatus string
 
+// ItemRange defines model for ItemRange.
+type ItemRange struct {
+	Max int `json:"max"`
+	Min int `json:"min"`
+}
+
+// ItemStart When the item can start, from the dependency graph. after lists the items it waits for that are not done.
+type ItemStart struct {
+	After []string `json:"after"`
+	Now   bool     `json:"now"`
+}
+
+// LabelList defines model for LabelList.
+type LabelList struct {
+	Items []struct {
+		// Group The label group it sits in.
+		Group *string `json:"group,omitempty"`
+		Id    string  `json:"id"`
+		Name  string  `json:"name"`
+
+		// Single Its group allows one label per issue.
+		Single bool `json:"single"`
+	} `json:"items"`
+}
+
 // LineOp defines model for LineOp.
 type LineOp struct {
 	Op LineOpOp `json:"op"`
@@ -3861,6 +4087,43 @@ type LineOp struct {
 
 // LineOpOp defines model for LineOp.Op.
 type LineOpOp string
+
+// LinearSite defines model for LinearSite.
+type LinearSite struct {
+	CreatedAt   time.Time          `json:"created_at"`
+	DefaultTeam *TeamRef           `json:"default_team,omitempty"`
+	Id          openapi_types.UUID `json:"id"`
+	KeyLast4    string             `json:"key_last4"`
+
+	// Name The Linear workspace's name.
+	Name       string   `json:"name"`
+	SiteLabels []string `json:"site_labels"`
+	TeamMap    []struct {
+		Repo string  `json:"repo"`
+		Team TeamRef `json:"team"`
+	} `json:"team_map"`
+	UrlKey string `json:"url_key"`
+}
+
+// LinearSiteInput defines model for LinearSiteInput.
+type LinearSiteInput struct {
+	// ApiKey A personal API key of the Linear workspace. Required when the site is new.
+	ApiKey        *string   `json:"api_key,omitempty"`
+	DefaultTeamId *string   `json:"default_team_id,omitempty"`
+	SiteLabels    *[]string `json:"site_labels,omitempty"`
+	TeamMap       *[]struct {
+		// Repo A repo as owner/name.
+		Repo   string `json:"repo"`
+		TeamId string `json:"team_id"`
+	} `json:"team_map,omitempty"`
+}
+
+// LinearSiteTeams defines model for LinearSiteTeams.
+type LinearSiteTeams struct {
+	// Labels The workspace labels, for the site labels.
+	Labels []string  `json:"labels"`
+	Teams  []TeamRef `json:"teams"`
+}
 
 // LinkChoice defines model for LinkChoice.
 type LinkChoice struct {
@@ -4416,11 +4679,27 @@ type ProfileList struct {
 	Problems []string `json:"problems"`
 }
 
+// ProjectList defines model for ProjectList.
+type ProjectList struct {
+	Items []struct {
+		Id   string `json:"id"`
+		Name string `json:"name"`
+		Url  string `json:"url"`
+	} `json:"items"`
+}
+
 // ProposeBreakdownRequest defines model for ProposeBreakdownRequest.
 type ProposeBreakdownRequest struct {
 	// Acknowledged Propose it from a doc that is not Build Ready. The breakdown stores the verdict.
-	Acknowledged *bool `json:"acknowledged,omitempty"`
+	Acknowledged *bool               `json:"acknowledged,omitempty"`
+	SiteId       *openapi_types.UUID `json:"site_id,omitempty"`
+
+	// Tracker Where the breakdown goes, so the proposal suggests that tracker's labels. With none, the bundle's last target, else the only one there is.
+	Tracker *ProposeBreakdownRequestTracker `json:"tracker,omitempty"`
 }
+
+// ProposeBreakdownRequestTracker Where the breakdown goes, so the proposal suggests that tracker's labels. With none, the bundle's last target, else the only one there is.
+type ProposeBreakdownRequestTracker string
 
 // PullDocChoice defines model for PullDocChoice.
 type PullDocChoice struct {
@@ -4454,13 +4733,9 @@ type PushBreakdownRequest struct {
 	Acknowledged *bool `json:"acknowledged,omitempty"`
 	BasedOn      int64 `json:"based_on"`
 
-	// Target The Linear team, the Jira project URL, or the GitHub repo as owner/name.
-	Target  string                      `json:"target"`
-	Tracker PushBreakdownRequestTracker `json:"tracker"`
+	// Cancel The removed items whose issues the push cancels.
+	Cancel *[]string `json:"cancel,omitempty"`
 }
-
-// PushBreakdownRequestTracker defines model for PushBreakdownRequest.Tracker.
-type PushBreakdownRequestTracker string
 
 // PushResult defines model for PushResult.
 type PushResult struct {
@@ -4469,6 +4744,9 @@ type PushResult struct {
 
 	// Created The issues this push created. Empty when every item was already pushed.
 	Created []CreatedIssue `json:"created"`
+
+	// Done One sentence for each kind of change the push made.
+	Done []string `json:"done"`
 
 	// HandoffId The handoff the push recorded, with the label breakdown. Empty when nothing was new.
 	HandoffId openapi_types.UUID `json:"handoff_id"`
@@ -4968,6 +5246,40 @@ type SuggestedLink struct {
 	To string `json:"to"`
 }
 
+// SummaryIssue defines model for SummaryIssue.
+type SummaryIssue struct {
+	Changed []string `json:"changed"`
+	Item    string   `json:"item"`
+	Key     string   `json:"key"`
+	Title   string   `json:"title"`
+}
+
+// Target defines model for Target.
+type Target struct {
+	Name  string `json:"name"`
+	Ready bool   `json:"ready"`
+
+	// Reason What is missing when it is not ready.
+	Reason  *string             `json:"reason,omitempty"`
+	SiteId  *openapi_types.UUID `json:"site_id,omitempty"`
+	Tracker TargetTracker       `json:"tracker"`
+}
+
+// TargetTracker defines model for Target.Tracker.
+type TargetTracker string
+
+// TargetList defines model for TargetList.
+type TargetList struct {
+	Items []Target `json:"items"`
+}
+
+// TeamRef defines model for TeamRef.
+type TeamRef struct {
+	Id   string `json:"id"`
+	Key  string `json:"key"`
+	Name string `json:"name"`
+}
+
 // Thread defines model for Thread.
 type Thread struct {
 	AddressedTo ThreadAddressedTo `json:"addressed_to"`
@@ -5130,26 +5442,14 @@ type TraceView struct {
 	Suggestions []IdSuggestion `json:"suggestions"`
 }
 
-// Tracker defines model for Tracker.
-type Tracker struct {
-	// Host The host of a Jira site.
-	Host *string     `json:"host,omitempty"`
-	Kind TrackerKind `json:"kind"`
-	Name string      `json:"name"`
+// TrackerState defines model for TrackerState.
+type TrackerState struct {
+	Assignee *string `json:"assignee,omitempty"`
+	Delegate *string `json:"delegate,omitempty"`
+	State    string  `json:"state"`
 
-	// Ready Speccy holds a connection or a credential for this tracker.
-	Ready bool `json:"ready"`
-
-	// Reason What is missing when it is not ready.
-	Reason *string `json:"reason,omitempty"`
-}
-
-// TrackerKind defines model for Tracker.Kind.
-type TrackerKind string
-
-// TrackerList defines model for TrackerList.
-type TrackerList struct {
-	Items []Tracker `json:"items"`
+	// StateType Linear's state type (triage, backlog, unstarted, started, completed, canceled), or open, started or closed on GitHub.
+	StateType string `json:"state_type"`
 }
 
 // Trend What the last full review fixed, left open and found new, against the full review before it. The unit is a check in a section, or a build question; only open MUST and SHOULD findings count. Absent when the doc has one full review or none.
@@ -5567,6 +5867,9 @@ type WorkItem struct {
 	Answers  []BuildAnswer `json:"answers"`
 	Assignee *Assignee     `json:"assignee,omitempty"`
 
+	// Canceled A push canceled the item's issue after it left the doc.
+	Canceled bool `json:"canceled"`
+
 	// Changed What a newer doc version changed in this item.
 	Changed           []string            `json:"changed"`
 	Criteria          []WorkItemCriterion `json:"criteria"`
@@ -5578,15 +5881,29 @@ type WorkItem struct {
 	HeadingPath []string     `json:"heading_path"`
 	Id          string       `json:"id"`
 	Issue       *PushedIssue `json:"issue,omitempty"`
-	Note        *string      `json:"note,omitempty"`
-	Questions   []string     `json:"questions"`
-	Readers     *ReaderCheck `json:"readers,omitempty"`
+
+	// Labels The labels the push sets - site labels first, then the suggested and the added ones.
+	Labels []WorkItemLabel `json:"labels"`
+	Note   *string         `json:"note,omitempty"`
+
+	// Prompt One line an agent session runs to build the item.
+	Prompt    string       `json:"prompt"`
+	Questions []string     `json:"questions"`
+	Readers   *ReaderCheck `json:"readers,omitempty"`
 
 	// Ref bundle/item, which get_work_item takes.
-	Ref      string   `json:"ref"`
-	Repos    []string `json:"repos"`
-	Title    string   `json:"title"`
-	TraceIds []string `json:"trace_ids"`
+	Ref string `json:"ref"`
+
+	// Removed The item is pushed, and every trace ID it built left the doc.
+	Removed bool     `json:"removed"`
+	Repos   []string `json:"repos"`
+
+	// Start When the item can start, from the dependency graph. after lists the items it waits for that are not done.
+	Start        ItemStart     `json:"start"`
+	Team         *TeamRef      `json:"team,omitempty"`
+	Title        string        `json:"title"`
+	TraceIds     []string      `json:"trace_ids"`
+	TrackerState *TrackerState `json:"tracker_state,omitempty"`
 }
 
 // WorkItemCriterion defines model for WorkItemCriterion.
@@ -5596,6 +5913,24 @@ type WorkItemCriterion struct {
 	HeadingPath []string `json:"heading_path"`
 	Quote       string   `json:"quote"`
 	TraceId     *string  `json:"trace_id,omitempty"`
+}
+
+// WorkItemLabel defines model for WorkItemLabel.
+type WorkItemLabel struct {
+	HeadingPath *[]string `json:"heading_path,omitempty"`
+
+	// Id The tracker's label ID. A GitHub label's name.
+	Id string `json:"id"`
+
+	// Locked A site label every pushed issue gets. The Linear site settings change it.
+	Locked bool   `json:"locked"`
+	Name   string `json:"name"`
+
+	// Quote The doc sentence that gives the reason for a suggested label.
+	Quote *string `json:"quote,omitempty"`
+
+	// Suggested The proposal suggested it, with a quote.
+	Suggested bool `json:"suggested"`
 }
 
 // WorkItemPacket The slice of the spec one work item builds. A builder reads it.
@@ -5667,6 +6002,9 @@ type ProfileKey = string
 
 // RunId defines model for RunId.
 type RunId = openapi_types.UUID
+
+// SiteId defines model for SiteId.
+type SiteId = openapi_types.UUID
 
 // SourceId defines model for SourceId.
 type SourceId = openapi_types.UUID
@@ -5781,16 +6119,20 @@ type WithdrawAcknowledgementJSONBodyKind string
 
 // ListBreakdownAssigneesParams defines parameters for ListBreakdownAssignees.
 type ListBreakdownAssigneesParams struct {
-	Tracker string `form:"tracker" json:"tracker"`
+	Query *string `form:"query,omitempty" json:"query,omitempty"`
 
-	// Target The Linear team, the Jira project URL, or the GitHub repo.
-	Target string  `form:"target" json:"target"`
-	Query  *string `form:"query,omitempty" json:"query,omitempty"`
+	// Item The work item, for GitHub, whose repo lists the assignees.
+	Item *string `form:"item,omitempty" json:"item,omitempty"`
 }
 
 // ExportBreakdownParams defines parameters for ExportBreakdown.
 type ExportBreakdownParams struct {
 	Format string `form:"format" json:"format"`
+}
+
+// ListBreakdownLabelsParams defines parameters for ListBreakdownLabels.
+type ListBreakdownLabelsParams struct {
+	Item string `form:"item" json:"item"`
 }
 
 // DiffVersionsParams defines parameters for DiffVersions.
@@ -6106,6 +6448,12 @@ type StartGithubAppJSONRequestBody StartGithubAppJSONBody
 // CreateInviteJSONRequestBody defines body for CreateInvite for application/json ContentType.
 type CreateInviteJSONRequestBody CreateInviteJSONBody
 
+// CreateLinearSiteJSONRequestBody defines body for CreateLinearSite for application/json ContentType.
+type CreateLinearSiteJSONRequestBody = LinearSiteInput
+
+// UpdateLinearSiteJSONRequestBody defines body for UpdateLinearSite for application/json ContentType.
+type UpdateLinearSiteJSONRequestBody = LinearSiteInput
+
 // CreateMCPConnectionJSONRequestBody defines body for CreateMCPConnection for application/json ContentType.
 type CreateMCPConnectionJSONRequestBody = MCPConnectionInput
 
@@ -6366,6 +6714,21 @@ type ServerInterface interface {
 	// RevokeInvite Revoke an unused invite link.
 	// (POST /admin/invites/{inviteId}/revoke)
 	RevokeInvite(w http.ResponseWriter, r *http.Request, inviteId openapi_types.UUID)
+	// ListLinearSites List the Linear sites, one for each Linear workspace a breakdown can go to (docs/specs/breakdown-overhaul.md).
+	// (GET /admin/linear-sites)
+	ListLinearSites(w http.ResponseWriter, r *http.Request)
+	// CreateLinearSite Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+	// (POST /admin/linear-sites)
+	CreateLinearSite(w http.ResponseWriter, r *http.Request)
+	// DeleteLinearSite Delete a Linear site. Breakdowns that went to it keep their issue links.
+	// (DELETE /admin/linear-sites/{siteId})
+	DeleteLinearSite(w http.ResponseWriter, r *http.Request, siteId SiteId)
+	// UpdateLinearSite Change a Linear site. Leave api_key out to keep the stored one.
+	// (PUT /admin/linear-sites/{siteId})
+	UpdateLinearSite(w http.ResponseWriter, r *http.Request, siteId SiteId)
+	// ListLinearSiteTeams The teams and the workspace labels of a Linear site, read from Linear, to set its default team, its repo map and its site labels.
+	// (GET /admin/linear-sites/{siteId}/teams)
+	ListLinearSiteTeams(w http.ResponseWriter, r *http.Request, siteId SiteId)
 	// ListMCPConnections List the MCP connections (REQ-112).
 	// (GET /admin/mcp)
 	ListMCPConnections(w http.ResponseWriter, r *http.Request)
@@ -6492,24 +6855,42 @@ type ServerInterface interface {
 	// ProposeBreakdown Propose a new breakdown of the doc's current version. A doc that is not Build Ready is refused, unless acknowledged. It replaces a breakdown that has no pushed issue.
 	// (POST /docs/{docId}/breakdown)
 	ProposeBreakdown(w http.ResponseWriter, r *http.Request, docId DocId)
-	// ListBreakdownAssignees The people and the agents an item can be assigned to, read from the tracker.
+	// ListBreakdownAssignees The people and the agents an item can be assigned to, read from the breakdown's target.
 	// (GET /docs/{docId}/breakdown/assignees)
 	ListBreakdownAssignees(w http.ResponseWriter, r *http.Request, docId DocId, params ListBreakdownAssigneesParams)
-	// ExportBreakdown The breakdown as markdown or CSV, with the same Speccy blocks a push writes, for a team with no tracker connection.
+	// ExportBreakdown The breakdown as markdown, as CSV, or as a CSV for Jira's importer with Issue Id, Parent and Blocks columns, with the same Speccy blocks a push writes.
 	// (GET /docs/{docId}/breakdown/export)
 	ExportBreakdown(w http.ResponseWriter, r *http.Request, docId DocId, params ExportBreakdownParams)
+	// ListBreakdownLabels The existing labels one work item can take - its Linear team's and the workspace's, or its GitHub repo's.
+	// (GET /docs/{docId}/breakdown/labels)
+	ListBreakdownLabels(w http.ResponseWriter, r *http.Request, docId DocId, params ListBreakdownLabelsParams)
+	// SuggestBreakdownLabels Suggest labels again for every unpushed item, from the target's existing labels, each with a quote from the doc. A job runs it, as a proposal.
+	// (POST /docs/{docId}/breakdown/labels)
+	SuggestBreakdownLabels(w http.ResponseWriter, r *http.Request, docId DocId)
+	// GetBreakdownPlan The change summary - what a push creates and changes in the tracker now. It writes nothing.
+	// (GET /docs/{docId}/breakdown/plan)
+	GetBreakdownPlan(w http.ResponseWriter, r *http.Request, docId DocId)
+	// ListBreakdownProjects The open Linear projects of the breakdown's Linear site, to put the breakdown in an existing one.
+	// (GET /docs/{docId}/breakdown/projects)
+	ListBreakdownProjects(w http.ResponseWriter, r *http.Request, docId DocId)
 	// GetBreakdownProposal The newest breakdown proposal of this doc.
 	// (GET /docs/{docId}/breakdown/proposal)
 	GetBreakdownProposal(w http.ResponseWriter, r *http.Request, docId DocId)
-	// PushBreakdown Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+	// PushBreakdown Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 	// (POST /docs/{docId}/breakdown/push)
 	PushBreakdown(w http.ResponseWriter, r *http.Request, docId DocId)
 	// CheckBreakdownReaders Run the reader check on one work item. Two readers each read only the item and say what they would build. It costs model calls, so it runs only on request.
 	// (POST /docs/{docId}/breakdown/readers)
 	CheckBreakdownReaders(w http.ResponseWriter, r *http.Request, docId DocId)
-	// ListBreakdownTrackers The trackers a push can write to, from the admin MCP connections and the GitHub credential.
-	// (GET /docs/{docId}/breakdown/trackers)
-	ListBreakdownTrackers(w http.ResponseWriter, r *http.Request, docId DocId)
+	// TakeWorkItem Take one ready item - pushed, every blocker closed, not started, and no agent delegate. Speccy moves it to started in the tracker, assigns the caller, and answers its build packet. Two callers never get the same item.
+	// (POST /docs/{docId}/breakdown/take)
+	TakeWorkItem(w http.ResponseWriter, r *http.Request, docId DocId)
+	// ListBreakdownTargets Where a breakdown can go - each Linear site, and GitHub Issues when Speccy holds a GitHub credential.
+	// (GET /docs/{docId}/breakdown/targets)
+	ListBreakdownTargets(w http.ResponseWriter, r *http.Request, docId DocId)
+	// ReadBreakdownTracker Read the pushed issues back from the tracker - their state, assignee, delegate and the blocking relations between them. The tracker owns the dependencies after a push, so the breakdown takes them.
+	// (POST /docs/{docId}/breakdown/tracker)
+	ReadBreakdownTracker(w http.ResponseWriter, r *http.Request, docId DocId)
 	// UpdateBreakdown Move a stale breakdown to the doc's current version. It quotes each criterion again, keeps the edits, the assignees and the pushed issues, and adds an item for each new trace ID.
 	// (POST /docs/{docId}/breakdown/update)
 	UpdateBreakdown(w http.ResponseWriter, r *http.Request, docId DocId)
@@ -7123,6 +7504,112 @@ func (siw *ServerInterfaceWrapper) RevokeInvite(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeInvite(w, r, inviteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListLinearSites operation middleware
+func (siw *ServerInterfaceWrapper) ListLinearSites(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLinearSites(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateLinearSite operation middleware
+func (siw *ServerInterfaceWrapper) CreateLinearSite(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateLinearSite(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteLinearSite operation middleware
+func (siw *ServerInterfaceWrapper) DeleteLinearSite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId SiteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteLinearSite(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateLinearSite operation middleware
+func (siw *ServerInterfaceWrapper) UpdateLinearSite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId SiteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateLinearSite(w, r, siteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListLinearSiteTeams operation middleware
+func (siw *ServerInterfaceWrapper) ListLinearSiteTeams(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "siteId" -------------
+	var siteId SiteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "siteId", r.PathValue("siteId"), &siteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "siteId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListLinearSiteTeams(w, r, siteId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8095,32 +8582,6 @@ func (siw *ServerInterfaceWrapper) ListBreakdownAssignees(w http.ResponseWriter,
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListBreakdownAssigneesParams
 
-	// ------------- Required query parameter "tracker" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, true, "tracker", r.URL.Query(), &params.Tracker, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tracker"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tracker", Err: err})
-		}
-		return
-	}
-
-	// ------------- Required query parameter "target" -------------
-
-	err = runtime.BindQueryParameterWithOptions("form", true, true, "target", r.URL.Query(), &params.Target, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
-	if err != nil {
-		var requiredError *runtime.RequiredParameterError
-		if errors.As(err, &requiredError) {
-			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "target"})
-		} else {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "target", Err: err})
-		}
-		return
-	}
-
 	// ------------- Optional query parameter "query" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "query", r.URL.Query(), &params.Query, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -8130,6 +8591,19 @@ func (siw *ServerInterfaceWrapper) ListBreakdownAssignees(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "query"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "query", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "item" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "item", r.URL.Query(), &params.Item, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "item"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "item", Err: err})
 		}
 		return
 	}
@@ -8178,6 +8652,126 @@ func (siw *ServerInterfaceWrapper) ExportBreakdown(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ExportBreakdown(w, r, docId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBreakdownLabels operation middleware
+func (siw *ServerInterfaceWrapper) ListBreakdownLabels(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "docId" -------------
+	var docId DocId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "docId", r.PathValue("docId"), &docId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "docId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBreakdownLabelsParams
+
+	// ------------- Required query parameter "item" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "item", r.URL.Query(), &params.Item, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "item"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "item", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBreakdownLabels(w, r, docId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SuggestBreakdownLabels operation middleware
+func (siw *ServerInterfaceWrapper) SuggestBreakdownLabels(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "docId" -------------
+	var docId DocId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "docId", r.PathValue("docId"), &docId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "docId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SuggestBreakdownLabels(w, r, docId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBreakdownPlan operation middleware
+func (siw *ServerInterfaceWrapper) GetBreakdownPlan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "docId" -------------
+	var docId DocId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "docId", r.PathValue("docId"), &docId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "docId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBreakdownPlan(w, r, docId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBreakdownProjects operation middleware
+func (siw *ServerInterfaceWrapper) ListBreakdownProjects(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "docId" -------------
+	var docId DocId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "docId", r.PathValue("docId"), &docId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "docId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBreakdownProjects(w, r, docId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8265,8 +8859,8 @@ func (siw *ServerInterfaceWrapper) CheckBreakdownReaders(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
-// ListBreakdownTrackers operation middleware
-func (siw *ServerInterfaceWrapper) ListBreakdownTrackers(w http.ResponseWriter, r *http.Request) {
+// TakeWorkItem operation middleware
+func (siw *ServerInterfaceWrapper) TakeWorkItem(w http.ResponseWriter, r *http.Request) {
 
 	var err error
 	_ = err
@@ -8281,7 +8875,59 @@ func (siw *ServerInterfaceWrapper) ListBreakdownTrackers(w http.ResponseWriter, 
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListBreakdownTrackers(w, r, docId)
+		siw.Handler.TakeWorkItem(w, r, docId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBreakdownTargets operation middleware
+func (siw *ServerInterfaceWrapper) ListBreakdownTargets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "docId" -------------
+	var docId DocId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "docId", r.PathValue("docId"), &docId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "docId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBreakdownTargets(w, r, docId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadBreakdownTracker operation middleware
+func (siw *ServerInterfaceWrapper) ReadBreakdownTracker(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "docId" -------------
+	var docId DocId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "docId", r.PathValue("docId"), &docId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "docId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadBreakdownTracker(w, r, docId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11282,8 +11928,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/docs/{docId}/breakdown", wrapper.ProposeBreakdown)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/docs/{docId}/breakdown/update", wrapper.UpdateBreakdown)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/docs/{docId}/breakdown/readers", wrapper.CheckBreakdownReaders)
-	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/docs/{docId}/breakdown/trackers", wrapper.ListBreakdownTrackers)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/docs/{docId}/breakdown/targets", wrapper.ListBreakdownTargets)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/docs/{docId}/breakdown/assignees", wrapper.ListBreakdownAssignees)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/docs/{docId}/breakdown/labels", wrapper.ListBreakdownLabels)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/docs/{docId}/breakdown/labels", wrapper.SuggestBreakdownLabels)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/docs/{docId}/breakdown/projects", wrapper.ListBreakdownProjects)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/docs/{docId}/breakdown/plan", wrapper.GetBreakdownPlan)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/docs/{docId}/breakdown/tracker", wrapper.ReadBreakdownTracker)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/docs/{docId}/breakdown/take", wrapper.TakeWorkItem)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/docs/{docId}/breakdown/push", wrapper.PushBreakdown)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/docs/{docId}/breakdown/export", wrapper.ExportBreakdown)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/work-items", wrapper.GetWorkItem)
@@ -11341,6 +11993,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/mcp", wrapper.CreateMCPConnection)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/mcp/{connectionId}", wrapper.DeleteMCPConnection)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/admin/mcp/{connectionId}", wrapper.UpdateMCPConnection)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/linear-sites", wrapper.ListLinearSites)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/linear-sites", wrapper.CreateLinearSite)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/linear-sites/{siteId}", wrapper.DeleteLinearSite)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/admin/linear-sites/{siteId}", wrapper.UpdateLinearSite)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/linear-sites/{siteId}/teams", wrapper.ListLinearSiteTeams)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/url-connectors", wrapper.ListURLConnectors)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/url-connectors", wrapper.CreateURLConnector)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/url-connectors/{connectionId}", wrapper.DeleteURLConnector)
@@ -12041,6 +12698,197 @@ type RevokeInvitedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response RevokeInvitedefaultApplicationProblemPlusJSONResponse) VisitRevokeInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLinearSitesRequestObject struct {
+}
+
+type ListLinearSitesResponseObject interface {
+	VisitListLinearSitesResponse(w http.ResponseWriter) error
+}
+
+type ListLinearSites200JSONResponse struct {
+	Items []LinearSite `json:"items"`
+}
+
+func (response ListLinearSites200JSONResponse) VisitListLinearSitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLinearSitesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListLinearSitesdefaultApplicationProblemPlusJSONResponse) VisitListLinearSitesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLinearSiteRequestObject struct {
+	Body *CreateLinearSiteJSONRequestBody
+}
+
+type CreateLinearSiteResponseObject interface {
+	VisitCreateLinearSiteResponse(w http.ResponseWriter) error
+}
+
+type CreateLinearSite201JSONResponse LinearSite
+
+func (response CreateLinearSite201JSONResponse) VisitCreateLinearSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateLinearSitedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateLinearSitedefaultApplicationProblemPlusJSONResponse) VisitCreateLinearSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLinearSiteRequestObject struct {
+	SiteId SiteId `json:"siteId"`
+}
+
+type DeleteLinearSiteResponseObject interface {
+	VisitDeleteLinearSiteResponse(w http.ResponseWriter) error
+}
+
+type DeleteLinearSite204Response struct {
+}
+
+func (response DeleteLinearSite204Response) VisitDeleteLinearSiteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteLinearSitedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteLinearSitedefaultApplicationProblemPlusJSONResponse) VisitDeleteLinearSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLinearSiteRequestObject struct {
+	SiteId SiteId `json:"siteId"`
+	Body   *UpdateLinearSiteJSONRequestBody
+}
+
+type UpdateLinearSiteResponseObject interface {
+	VisitUpdateLinearSiteResponse(w http.ResponseWriter) error
+}
+
+type UpdateLinearSite200JSONResponse LinearSite
+
+func (response UpdateLinearSite200JSONResponse) VisitUpdateLinearSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateLinearSitedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateLinearSitedefaultApplicationProblemPlusJSONResponse) VisitUpdateLinearSiteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLinearSiteTeamsRequestObject struct {
+	SiteId SiteId `json:"siteId"`
+}
+
+type ListLinearSiteTeamsResponseObject interface {
+	VisitListLinearSiteTeamsResponse(w http.ResponseWriter) error
+}
+
+type ListLinearSiteTeams200JSONResponse LinearSiteTeams
+
+func (response ListLinearSiteTeams200JSONResponse) VisitListLinearSiteTeamsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListLinearSiteTeamsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListLinearSiteTeamsdefaultApplicationProblemPlusJSONResponse) VisitListLinearSiteTeamsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -13774,6 +14622,163 @@ func (response ExportBreakdowndefaultApplicationProblemPlusJSONResponse) VisitEx
 	return err
 }
 
+type ListBreakdownLabelsRequestObject struct {
+	DocId  DocId `json:"docId"`
+	Params ListBreakdownLabelsParams
+}
+
+type ListBreakdownLabelsResponseObject interface {
+	VisitListBreakdownLabelsResponse(w http.ResponseWriter) error
+}
+
+type ListBreakdownLabels200JSONResponse LabelList
+
+func (response ListBreakdownLabels200JSONResponse) VisitListBreakdownLabelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreakdownLabelsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListBreakdownLabelsdefaultApplicationProblemPlusJSONResponse) VisitListBreakdownLabelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuggestBreakdownLabelsRequestObject struct {
+	DocId DocId `json:"docId"`
+}
+
+type SuggestBreakdownLabelsResponseObject interface {
+	VisitSuggestBreakdownLabelsResponse(w http.ResponseWriter) error
+}
+
+type SuggestBreakdownLabels202JSONResponse BreakdownProposal
+
+func (response SuggestBreakdownLabels202JSONResponse) VisitSuggestBreakdownLabelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuggestBreakdownLabelsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SuggestBreakdownLabelsdefaultApplicationProblemPlusJSONResponse) VisitSuggestBreakdownLabelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreakdownPlanRequestObject struct {
+	DocId DocId `json:"docId"`
+}
+
+type GetBreakdownPlanResponseObject interface {
+	VisitGetBreakdownPlanResponse(w http.ResponseWriter) error
+}
+
+type GetBreakdownPlan200JSONResponse ChangeSummary
+
+func (response GetBreakdownPlan200JSONResponse) VisitGetBreakdownPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBreakdownPlandefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetBreakdownPlandefaultApplicationProblemPlusJSONResponse) VisitGetBreakdownPlanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreakdownProjectsRequestObject struct {
+	DocId DocId `json:"docId"`
+}
+
+type ListBreakdownProjectsResponseObject interface {
+	VisitListBreakdownProjectsResponse(w http.ResponseWriter) error
+}
+
+type ListBreakdownProjects200JSONResponse ProjectList
+
+func (response ListBreakdownProjects200JSONResponse) VisitListBreakdownProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreakdownProjectsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListBreakdownProjectsdefaultApplicationProblemPlusJSONResponse) VisitListBreakdownProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBreakdownProposalRequestObject struct {
 	DocId DocId `json:"docId"`
 }
@@ -13893,17 +14898,17 @@ func (response CheckBreakdownReadersdefaultApplicationProblemPlusJSONResponse) V
 	return err
 }
 
-type ListBreakdownTrackersRequestObject struct {
+type TakeWorkItemRequestObject struct {
 	DocId DocId `json:"docId"`
 }
 
-type ListBreakdownTrackersResponseObject interface {
-	VisitListBreakdownTrackersResponse(w http.ResponseWriter) error
+type TakeWorkItemResponseObject interface {
+	VisitTakeWorkItemResponse(w http.ResponseWriter) error
 }
 
-type ListBreakdownTrackers200JSONResponse TrackerList
+type TakeWorkItem200JSONResponse WorkItemPacket
 
-func (response ListBreakdownTrackers200JSONResponse) VisitListBreakdownTrackersResponse(w http.ResponseWriter) error {
+func (response TakeWorkItem200JSONResponse) VisitTakeWorkItemResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -13915,12 +14920,90 @@ func (response ListBreakdownTrackers200JSONResponse) VisitListBreakdownTrackersR
 	return err
 }
 
-type ListBreakdownTrackersdefaultApplicationProblemPlusJSONResponse struct {
+type TakeWorkItemdefaultApplicationProblemPlusJSONResponse struct {
 	Body       Problem
 	StatusCode int
 }
 
-func (response ListBreakdownTrackersdefaultApplicationProblemPlusJSONResponse) VisitListBreakdownTrackersResponse(w http.ResponseWriter) error {
+func (response TakeWorkItemdefaultApplicationProblemPlusJSONResponse) VisitTakeWorkItemResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreakdownTargetsRequestObject struct {
+	DocId DocId `json:"docId"`
+}
+
+type ListBreakdownTargetsResponseObject interface {
+	VisitListBreakdownTargetsResponse(w http.ResponseWriter) error
+}
+
+type ListBreakdownTargets200JSONResponse TargetList
+
+func (response ListBreakdownTargets200JSONResponse) VisitListBreakdownTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBreakdownTargetsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListBreakdownTargetsdefaultApplicationProblemPlusJSONResponse) VisitListBreakdownTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReadBreakdownTrackerRequestObject struct {
+	DocId DocId `json:"docId"`
+}
+
+type ReadBreakdownTrackerResponseObject interface {
+	VisitReadBreakdownTrackerResponse(w http.ResponseWriter) error
+}
+
+type ReadBreakdownTracker200JSONResponse Breakdown
+
+func (response ReadBreakdownTracker200JSONResponse) VisitReadBreakdownTrackerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReadBreakdownTrackerdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ReadBreakdownTrackerdefaultApplicationProblemPlusJSONResponse) VisitReadBreakdownTrackerResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -18379,6 +19462,21 @@ type StrictServerInterface interface {
 	// RevokeInvite Revoke an unused invite link.
 	// (POST /admin/invites/{inviteId}/revoke)
 	RevokeInvite(ctx context.Context, request RevokeInviteRequestObject) (RevokeInviteResponseObject, error)
+	// ListLinearSites List the Linear sites, one for each Linear workspace a breakdown can go to (docs/specs/breakdown-overhaul.md).
+	// (GET /admin/linear-sites)
+	ListLinearSites(ctx context.Context, request ListLinearSitesRequestObject) (ListLinearSitesResponseObject, error)
+	// CreateLinearSite Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+	// (POST /admin/linear-sites)
+	CreateLinearSite(ctx context.Context, request CreateLinearSiteRequestObject) (CreateLinearSiteResponseObject, error)
+	// DeleteLinearSite Delete a Linear site. Breakdowns that went to it keep their issue links.
+	// (DELETE /admin/linear-sites/{siteId})
+	DeleteLinearSite(ctx context.Context, request DeleteLinearSiteRequestObject) (DeleteLinearSiteResponseObject, error)
+	// UpdateLinearSite Change a Linear site. Leave api_key out to keep the stored one.
+	// (PUT /admin/linear-sites/{siteId})
+	UpdateLinearSite(ctx context.Context, request UpdateLinearSiteRequestObject) (UpdateLinearSiteResponseObject, error)
+	// ListLinearSiteTeams The teams and the workspace labels of a Linear site, read from Linear, to set its default team, its repo map and its site labels.
+	// (GET /admin/linear-sites/{siteId}/teams)
+	ListLinearSiteTeams(ctx context.Context, request ListLinearSiteTeamsRequestObject) (ListLinearSiteTeamsResponseObject, error)
 	// ListMCPConnections List the MCP connections (REQ-112).
 	// (GET /admin/mcp)
 	ListMCPConnections(ctx context.Context, request ListMCPConnectionsRequestObject) (ListMCPConnectionsResponseObject, error)
@@ -18505,24 +19603,42 @@ type StrictServerInterface interface {
 	// ProposeBreakdown Propose a new breakdown of the doc's current version. A doc that is not Build Ready is refused, unless acknowledged. It replaces a breakdown that has no pushed issue.
 	// (POST /docs/{docId}/breakdown)
 	ProposeBreakdown(ctx context.Context, request ProposeBreakdownRequestObject) (ProposeBreakdownResponseObject, error)
-	// ListBreakdownAssignees The people and the agents an item can be assigned to, read from the tracker.
+	// ListBreakdownAssignees The people and the agents an item can be assigned to, read from the breakdown's target.
 	// (GET /docs/{docId}/breakdown/assignees)
 	ListBreakdownAssignees(ctx context.Context, request ListBreakdownAssigneesRequestObject) (ListBreakdownAssigneesResponseObject, error)
-	// ExportBreakdown The breakdown as markdown or CSV, with the same Speccy blocks a push writes, for a team with no tracker connection.
+	// ExportBreakdown The breakdown as markdown, as CSV, or as a CSV for Jira's importer with Issue Id, Parent and Blocks columns, with the same Speccy blocks a push writes.
 	// (GET /docs/{docId}/breakdown/export)
 	ExportBreakdown(ctx context.Context, request ExportBreakdownRequestObject) (ExportBreakdownResponseObject, error)
+	// ListBreakdownLabels The existing labels one work item can take - its Linear team's and the workspace's, or its GitHub repo's.
+	// (GET /docs/{docId}/breakdown/labels)
+	ListBreakdownLabels(ctx context.Context, request ListBreakdownLabelsRequestObject) (ListBreakdownLabelsResponseObject, error)
+	// SuggestBreakdownLabels Suggest labels again for every unpushed item, from the target's existing labels, each with a quote from the doc. A job runs it, as a proposal.
+	// (POST /docs/{docId}/breakdown/labels)
+	SuggestBreakdownLabels(ctx context.Context, request SuggestBreakdownLabelsRequestObject) (SuggestBreakdownLabelsResponseObject, error)
+	// GetBreakdownPlan The change summary - what a push creates and changes in the tracker now. It writes nothing.
+	// (GET /docs/{docId}/breakdown/plan)
+	GetBreakdownPlan(ctx context.Context, request GetBreakdownPlanRequestObject) (GetBreakdownPlanResponseObject, error)
+	// ListBreakdownProjects The open Linear projects of the breakdown's Linear site, to put the breakdown in an existing one.
+	// (GET /docs/{docId}/breakdown/projects)
+	ListBreakdownProjects(ctx context.Context, request ListBreakdownProjectsRequestObject) (ListBreakdownProjectsResponseObject, error)
 	// GetBreakdownProposal The newest breakdown proposal of this doc.
 	// (GET /docs/{docId}/breakdown/proposal)
 	GetBreakdownProposal(ctx context.Context, request GetBreakdownProposalRequestObject) (GetBreakdownProposalResponseObject, error)
-	// PushBreakdown Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+	// PushBreakdown Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 	// (POST /docs/{docId}/breakdown/push)
 	PushBreakdown(ctx context.Context, request PushBreakdownRequestObject) (PushBreakdownResponseObject, error)
 	// CheckBreakdownReaders Run the reader check on one work item. Two readers each read only the item and say what they would build. It costs model calls, so it runs only on request.
 	// (POST /docs/{docId}/breakdown/readers)
 	CheckBreakdownReaders(ctx context.Context, request CheckBreakdownReadersRequestObject) (CheckBreakdownReadersResponseObject, error)
-	// ListBreakdownTrackers The trackers a push can write to, from the admin MCP connections and the GitHub credential.
-	// (GET /docs/{docId}/breakdown/trackers)
-	ListBreakdownTrackers(ctx context.Context, request ListBreakdownTrackersRequestObject) (ListBreakdownTrackersResponseObject, error)
+	// TakeWorkItem Take one ready item - pushed, every blocker closed, not started, and no agent delegate. Speccy moves it to started in the tracker, assigns the caller, and answers its build packet. Two callers never get the same item.
+	// (POST /docs/{docId}/breakdown/take)
+	TakeWorkItem(ctx context.Context, request TakeWorkItemRequestObject) (TakeWorkItemResponseObject, error)
+	// ListBreakdownTargets Where a breakdown can go - each Linear site, and GitHub Issues when Speccy holds a GitHub credential.
+	// (GET /docs/{docId}/breakdown/targets)
+	ListBreakdownTargets(ctx context.Context, request ListBreakdownTargetsRequestObject) (ListBreakdownTargetsResponseObject, error)
+	// ReadBreakdownTracker Read the pushed issues back from the tracker - their state, assignee, delegate and the blocking relations between them. The tracker owns the dependencies after a push, so the breakdown takes them.
+	// (POST /docs/{docId}/breakdown/tracker)
+	ReadBreakdownTracker(ctx context.Context, request ReadBreakdownTrackerRequestObject) (ReadBreakdownTrackerResponseObject, error)
 	// UpdateBreakdown Move a stale breakdown to the doc's current version. It quotes each criterion again, keeps the edits, the assignees and the pushed issues, and adds an item for each new trace ID.
 	// (POST /docs/{docId}/breakdown/update)
 	UpdateBreakdown(ctx context.Context, request UpdateBreakdownRequestObject) (UpdateBreakdownResponseObject, error)
@@ -19330,6 +20446,146 @@ func (sh *strictHandler) RevokeInvite(w http.ResponseWriter, r *http.Request, in
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeInviteResponseObject); ok {
 		if err := validResponse.VisitRevokeInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListLinearSites operation middleware
+func (sh *strictHandler) ListLinearSites(w http.ResponseWriter, r *http.Request) {
+	var request ListLinearSitesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListLinearSites(ctx, request.(ListLinearSitesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListLinearSites")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListLinearSitesResponseObject); ok {
+		if err := validResponse.VisitListLinearSitesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateLinearSite operation middleware
+func (sh *strictHandler) CreateLinearSite(w http.ResponseWriter, r *http.Request) {
+	var request CreateLinearSiteRequestObject
+
+	var body CreateLinearSiteJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateLinearSite(ctx, request.(CreateLinearSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateLinearSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateLinearSiteResponseObject); ok {
+		if err := validResponse.VisitCreateLinearSiteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteLinearSite operation middleware
+func (sh *strictHandler) DeleteLinearSite(w http.ResponseWriter, r *http.Request, siteId SiteId) {
+	var request DeleteLinearSiteRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteLinearSite(ctx, request.(DeleteLinearSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteLinearSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteLinearSiteResponseObject); ok {
+		if err := validResponse.VisitDeleteLinearSiteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateLinearSite operation middleware
+func (sh *strictHandler) UpdateLinearSite(w http.ResponseWriter, r *http.Request, siteId SiteId) {
+	var request UpdateLinearSiteRequestObject
+
+	request.SiteId = siteId
+
+	var body UpdateLinearSiteJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateLinearSite(ctx, request.(UpdateLinearSiteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateLinearSite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateLinearSiteResponseObject); ok {
+		if err := validResponse.VisitUpdateLinearSiteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListLinearSiteTeams operation middleware
+func (sh *strictHandler) ListLinearSiteTeams(w http.ResponseWriter, r *http.Request, siteId SiteId) {
+	var request ListLinearSiteTeamsRequestObject
+
+	request.SiteId = siteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListLinearSiteTeams(ctx, request.(ListLinearSiteTeamsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListLinearSiteTeams")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListLinearSiteTeamsResponseObject); ok {
+		if err := validResponse.VisitListLinearSiteTeamsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -20570,6 +21826,111 @@ func (sh *strictHandler) ExportBreakdown(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// ListBreakdownLabels operation middleware
+func (sh *strictHandler) ListBreakdownLabels(w http.ResponseWriter, r *http.Request, docId DocId, params ListBreakdownLabelsParams) {
+	var request ListBreakdownLabelsRequestObject
+
+	request.DocId = docId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListBreakdownLabels(ctx, request.(ListBreakdownLabelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBreakdownLabels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBreakdownLabelsResponseObject); ok {
+		if err := validResponse.VisitListBreakdownLabelsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SuggestBreakdownLabels operation middleware
+func (sh *strictHandler) SuggestBreakdownLabels(w http.ResponseWriter, r *http.Request, docId DocId) {
+	var request SuggestBreakdownLabelsRequestObject
+
+	request.DocId = docId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SuggestBreakdownLabels(ctx, request.(SuggestBreakdownLabelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SuggestBreakdownLabels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SuggestBreakdownLabelsResponseObject); ok {
+		if err := validResponse.VisitSuggestBreakdownLabelsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBreakdownPlan operation middleware
+func (sh *strictHandler) GetBreakdownPlan(w http.ResponseWriter, r *http.Request, docId DocId) {
+	var request GetBreakdownPlanRequestObject
+
+	request.DocId = docId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetBreakdownPlan(ctx, request.(GetBreakdownPlanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBreakdownPlan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBreakdownPlanResponseObject); ok {
+		if err := validResponse.VisitGetBreakdownPlanResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBreakdownProjects operation middleware
+func (sh *strictHandler) ListBreakdownProjects(w http.ResponseWriter, r *http.Request, docId DocId) {
+	var request ListBreakdownProjectsRequestObject
+
+	request.DocId = docId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListBreakdownProjects(ctx, request.(ListBreakdownProjectsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBreakdownProjects")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBreakdownProjectsResponseObject); ok {
+		if err := validResponse.VisitListBreakdownProjectsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetBreakdownProposal operation middleware
 func (sh *strictHandler) GetBreakdownProposal(w http.ResponseWriter, r *http.Request, docId DocId) {
 	var request GetBreakdownProposalRequestObject
@@ -20662,25 +22023,77 @@ func (sh *strictHandler) CheckBreakdownReaders(w http.ResponseWriter, r *http.Re
 	}
 }
 
-// ListBreakdownTrackers operation middleware
-func (sh *strictHandler) ListBreakdownTrackers(w http.ResponseWriter, r *http.Request, docId DocId) {
-	var request ListBreakdownTrackersRequestObject
+// TakeWorkItem operation middleware
+func (sh *strictHandler) TakeWorkItem(w http.ResponseWriter, r *http.Request, docId DocId) {
+	var request TakeWorkItemRequestObject
 
 	request.DocId = docId
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
-		return sh.ssi.ListBreakdownTrackers(ctx, request.(ListBreakdownTrackersRequestObject))
+		return sh.ssi.TakeWorkItem(ctx, request.(TakeWorkItemRequestObject))
 	}
 	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "ListBreakdownTrackers")
+		handler = middleware(handler, "TakeWorkItem")
 	}
 
 	response, err := handler(r.Context(), w, r, request)
 
 	if err != nil {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
-	} else if validResponse, ok := response.(ListBreakdownTrackersResponseObject); ok {
-		if err := validResponse.VisitListBreakdownTrackersResponse(w); err != nil {
+	} else if validResponse, ok := response.(TakeWorkItemResponseObject); ok {
+		if err := validResponse.VisitTakeWorkItemResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBreakdownTargets operation middleware
+func (sh *strictHandler) ListBreakdownTargets(w http.ResponseWriter, r *http.Request, docId DocId) {
+	var request ListBreakdownTargetsRequestObject
+
+	request.DocId = docId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListBreakdownTargets(ctx, request.(ListBreakdownTargetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBreakdownTargets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBreakdownTargetsResponseObject); ok {
+		if err := validResponse.VisitListBreakdownTargetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReadBreakdownTracker operation middleware
+func (sh *strictHandler) ReadBreakdownTracker(w http.ResponseWriter, r *http.Request, docId DocId) {
+	var request ReadBreakdownTrackerRequestObject
+
+	request.DocId = docId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReadBreakdownTracker(ctx, request.(ReadBreakdownTrackerRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReadBreakdownTracker")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReadBreakdownTrackerResponseObject); ok {
+		if err := validResponse.VisitReadBreakdownTrackerResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
