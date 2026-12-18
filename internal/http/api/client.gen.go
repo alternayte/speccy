@@ -234,6 +234,49 @@ type ClientInterface interface {
 	// Corresponds with POST /admin/invites/{inviteId}/revoke (the `RevokeInvite` operationId).
 	RevokeInvite(ctx context.Context, inviteId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListLinearSites List the Linear sites, one for each Linear workspace a breakdown can go to (docs/specs/breakdown-overhaul.md).
+	//
+	// Corresponds with GET /admin/linear-sites (the `ListLinearSites` operationId).
+	ListLinearSites(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateLinearSiteWithBody Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /admin/linear-sites (the `CreateLinearSite` operationId).
+	CreateLinearSiteWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateLinearSite Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /admin/linear-sites (the `CreateLinearSite` operationId).
+	CreateLinearSite(ctx context.Context, body CreateLinearSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteLinearSite Delete a Linear site. Breakdowns that went to it keep their issue links.
+	//
+	// Corresponds with DELETE /admin/linear-sites/{siteId} (the `DeleteLinearSite` operationId).
+	DeleteLinearSite(ctx context.Context, siteId SiteId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateLinearSiteWithBody Change a Linear site. Leave api_key out to keep the stored one.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /admin/linear-sites/{siteId} (the `UpdateLinearSite` operationId).
+	UpdateLinearSiteWithBody(ctx context.Context, siteId SiteId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateLinearSite Change a Linear site. Leave api_key out to keep the stored one.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /admin/linear-sites/{siteId} (the `UpdateLinearSite` operationId).
+	UpdateLinearSite(ctx context.Context, siteId SiteId, body UpdateLinearSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListLinearSiteTeams The teams and the workspace labels of a Linear site, read from Linear, to set its default team, its repo map and its site labels.
+	//
+	// Corresponds with GET /admin/linear-sites/{siteId}/teams (the `ListLinearSiteTeams` operationId).
+	ListLinearSiteTeams(ctx context.Context, siteId SiteId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListMCPConnections List the MCP connections (REQ-112).
 	//
 	// Corresponds with GET /admin/mcp (the `ListMCPConnections` operationId).
@@ -599,29 +642,49 @@ type ClientInterface interface {
 	// Corresponds with POST /docs/{docId}/breakdown (the `ProposeBreakdown` operationId).
 	ProposeBreakdown(ctx context.Context, docId DocId, body ProposeBreakdownJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListBreakdownAssignees The people and the agents an item can be assigned to, read from the tracker.
+	// ListBreakdownAssignees The people and the agents an item can be assigned to, read from the breakdown's target.
 	//
 	// Corresponds with GET /docs/{docId}/breakdown/assignees (the `ListBreakdownAssignees` operationId).
 	ListBreakdownAssignees(ctx context.Context, docId DocId, params *ListBreakdownAssigneesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ExportBreakdown The breakdown as markdown or CSV, with the same Speccy blocks a push writes, for a team with no tracker connection.
+	// ExportBreakdown The breakdown as markdown, as CSV, or as a CSV for Jira's importer with Issue Id, Parent and Blocks columns, with the same Speccy blocks a push writes.
 	//
 	// Corresponds with GET /docs/{docId}/breakdown/export (the `ExportBreakdown` operationId).
 	ExportBreakdown(ctx context.Context, docId DocId, params *ExportBreakdownParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListBreakdownLabels The existing labels one work item can take - its Linear team's and the workspace's, or its GitHub repo's.
+	//
+	// Corresponds with GET /docs/{docId}/breakdown/labels (the `ListBreakdownLabels` operationId).
+	ListBreakdownLabels(ctx context.Context, docId DocId, params *ListBreakdownLabelsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SuggestBreakdownLabels Suggest labels again for every unpushed item, from the target's existing labels, each with a quote from the doc. A job runs it, as a proposal.
+	//
+	// Corresponds with POST /docs/{docId}/breakdown/labels (the `SuggestBreakdownLabels` operationId).
+	SuggestBreakdownLabels(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetBreakdownPlan The change summary - what a push creates and changes in the tracker now. It writes nothing.
+	//
+	// Corresponds with GET /docs/{docId}/breakdown/plan (the `GetBreakdownPlan` operationId).
+	GetBreakdownPlan(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListBreakdownProjects The open Linear projects of the breakdown's Linear site, to put the breakdown in an existing one.
+	//
+	// Corresponds with GET /docs/{docId}/breakdown/projects (the `ListBreakdownProjects` operationId).
+	ListBreakdownProjects(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetBreakdownProposal The newest breakdown proposal of this doc.
 	//
 	// Corresponds with GET /docs/{docId}/breakdown/proposal (the `GetBreakdownProposal` operationId).
 	GetBreakdownProposal(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PushBreakdownWithBody Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+	// PushBreakdownWithBody Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /docs/{docId}/breakdown/push (the `PushBreakdown` operationId).
 	PushBreakdownWithBody(ctx context.Context, docId DocId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PushBreakdown Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+	// PushBreakdown Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -642,10 +705,20 @@ type ClientInterface interface {
 	// Corresponds with POST /docs/{docId}/breakdown/readers (the `CheckBreakdownReaders` operationId).
 	CheckBreakdownReaders(ctx context.Context, docId DocId, body CheckBreakdownReadersJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListBreakdownTrackers The trackers a push can write to, from the admin MCP connections and the GitHub credential.
+	// TakeWorkItem Take one ready item - pushed, every blocker closed, not started, and no agent delegate. Speccy moves it to started in the tracker, assigns the caller, and answers its build packet. Two callers never get the same item.
 	//
-	// Corresponds with GET /docs/{docId}/breakdown/trackers (the `ListBreakdownTrackers` operationId).
-	ListBreakdownTrackers(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with POST /docs/{docId}/breakdown/take (the `TakeWorkItem` operationId).
+	TakeWorkItem(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListBreakdownTargets Where a breakdown can go - each Linear site, and GitHub Issues when Speccy holds a GitHub credential.
+	//
+	// Corresponds with GET /docs/{docId}/breakdown/targets (the `ListBreakdownTargets` operationId).
+	ListBreakdownTargets(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReadBreakdownTracker Read the pushed issues back from the tracker - their state, assignee, delegate and the blocking relations between them. The tracker owns the dependencies after a push, so the breakdown takes them.
+	//
+	// Corresponds with POST /docs/{docId}/breakdown/tracker (the `ReadBreakdownTracker` operationId).
+	ReadBreakdownTracker(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateBreakdownWithBody Move a stale breakdown to the doc's current version. It quotes each criterion again, keeps the edits, the assignees and the pushed issues, and adds an item for each new trace ID.
 	//
@@ -2039,6 +2112,119 @@ func (c *Client) RevokeInvite(ctx context.Context, inviteId openapi_types.UUID, 
 	return c.Client.Do(req)
 }
 
+// ListLinearSites List the Linear sites, one for each Linear workspace a breakdown can go to (docs/specs/breakdown-overhaul.md).
+//
+// Corresponds with GET /admin/linear-sites (the `ListLinearSites` operationId).
+func (c *Client) ListLinearSites(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListLinearSitesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateLinearSiteWithBody Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /admin/linear-sites (the `CreateLinearSite` operationId).
+func (c *Client) CreateLinearSiteWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateLinearSiteRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateLinearSite Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /admin/linear-sites (the `CreateLinearSite` operationId).
+func (c *Client) CreateLinearSite(ctx context.Context, body CreateLinearSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateLinearSiteRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteLinearSite Delete a Linear site. Breakdowns that went to it keep their issue links.
+//
+// Corresponds with DELETE /admin/linear-sites/{siteId} (the `DeleteLinearSite` operationId).
+func (c *Client) DeleteLinearSite(ctx context.Context, siteId SiteId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteLinearSiteRequest(c.Server, siteId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateLinearSiteWithBody Change a Linear site. Leave api_key out to keep the stored one.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /admin/linear-sites/{siteId} (the `UpdateLinearSite` operationId).
+func (c *Client) UpdateLinearSiteWithBody(ctx context.Context, siteId SiteId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateLinearSiteRequestWithBody(c.Server, siteId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateLinearSite Change a Linear site. Leave api_key out to keep the stored one.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /admin/linear-sites/{siteId} (the `UpdateLinearSite` operationId).
+func (c *Client) UpdateLinearSite(ctx context.Context, siteId SiteId, body UpdateLinearSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateLinearSiteRequest(c.Server, siteId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListLinearSiteTeams The teams and the workspace labels of a Linear site, read from Linear, to set its default team, its repo map and its site labels.
+//
+// Corresponds with GET /admin/linear-sites/{siteId}/teams (the `ListLinearSiteTeams` operationId).
+func (c *Client) ListLinearSiteTeams(ctx context.Context, siteId SiteId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListLinearSiteTeamsRequest(c.Server, siteId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListMCPConnections List the MCP connections (REQ-112).
 //
 // Corresponds with GET /admin/mcp (the `ListMCPConnections` operationId).
@@ -2974,7 +3160,7 @@ func (c *Client) ProposeBreakdown(ctx context.Context, docId DocId, body Propose
 	return c.Client.Do(req)
 }
 
-// ListBreakdownAssignees The people and the agents an item can be assigned to, read from the tracker.
+// ListBreakdownAssignees The people and the agents an item can be assigned to, read from the breakdown's target.
 //
 // Corresponds with GET /docs/{docId}/breakdown/assignees (the `ListBreakdownAssignees` operationId).
 func (c *Client) ListBreakdownAssignees(ctx context.Context, docId DocId, params *ListBreakdownAssigneesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -2989,11 +3175,71 @@ func (c *Client) ListBreakdownAssignees(ctx context.Context, docId DocId, params
 	return c.Client.Do(req)
 }
 
-// ExportBreakdown The breakdown as markdown or CSV, with the same Speccy blocks a push writes, for a team with no tracker connection.
+// ExportBreakdown The breakdown as markdown, as CSV, or as a CSV for Jira's importer with Issue Id, Parent and Blocks columns, with the same Speccy blocks a push writes.
 //
 // Corresponds with GET /docs/{docId}/breakdown/export (the `ExportBreakdown` operationId).
 func (c *Client) ExportBreakdown(ctx context.Context, docId DocId, params *ExportBreakdownParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewExportBreakdownRequest(c.Server, docId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListBreakdownLabels The existing labels one work item can take - its Linear team's and the workspace's, or its GitHub repo's.
+//
+// Corresponds with GET /docs/{docId}/breakdown/labels (the `ListBreakdownLabels` operationId).
+func (c *Client) ListBreakdownLabels(ctx context.Context, docId DocId, params *ListBreakdownLabelsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBreakdownLabelsRequest(c.Server, docId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SuggestBreakdownLabels Suggest labels again for every unpushed item, from the target's existing labels, each with a quote from the doc. A job runs it, as a proposal.
+//
+// Corresponds with POST /docs/{docId}/breakdown/labels (the `SuggestBreakdownLabels` operationId).
+func (c *Client) SuggestBreakdownLabels(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSuggestBreakdownLabelsRequest(c.Server, docId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetBreakdownPlan The change summary - what a push creates and changes in the tracker now. It writes nothing.
+//
+// Corresponds with GET /docs/{docId}/breakdown/plan (the `GetBreakdownPlan` operationId).
+func (c *Client) GetBreakdownPlan(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetBreakdownPlanRequest(c.Server, docId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListBreakdownProjects The open Linear projects of the breakdown's Linear site, to put the breakdown in an existing one.
+//
+// Corresponds with GET /docs/{docId}/breakdown/projects (the `ListBreakdownProjects` operationId).
+func (c *Client) ListBreakdownProjects(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBreakdownProjectsRequest(c.Server, docId)
 	if err != nil {
 		return nil, err
 	}
@@ -3019,7 +3265,7 @@ func (c *Client) GetBreakdownProposal(ctx context.Context, docId DocId, reqEdito
 	return c.Client.Do(req)
 }
 
-// PushBreakdownWithBody Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+// PushBreakdownWithBody Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 //
 // Takes any type of body and a specified content type.
 //
@@ -3036,7 +3282,7 @@ func (c *Client) PushBreakdownWithBody(ctx context.Context, docId DocId, content
 	return c.Client.Do(req)
 }
 
-// PushBreakdown Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+// PushBreakdown Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -3087,11 +3333,41 @@ func (c *Client) CheckBreakdownReaders(ctx context.Context, docId DocId, body Ch
 	return c.Client.Do(req)
 }
 
-// ListBreakdownTrackers The trackers a push can write to, from the admin MCP connections and the GitHub credential.
+// TakeWorkItem Take one ready item - pushed, every blocker closed, not started, and no agent delegate. Speccy moves it to started in the tracker, assigns the caller, and answers its build packet. Two callers never get the same item.
 //
-// Corresponds with GET /docs/{docId}/breakdown/trackers (the `ListBreakdownTrackers` operationId).
-func (c *Client) ListBreakdownTrackers(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListBreakdownTrackersRequest(c.Server, docId)
+// Corresponds with POST /docs/{docId}/breakdown/take (the `TakeWorkItem` operationId).
+func (c *Client) TakeWorkItem(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTakeWorkItemRequest(c.Server, docId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListBreakdownTargets Where a breakdown can go - each Linear site, and GitHub Issues when Speccy holds a GitHub credential.
+//
+// Corresponds with GET /docs/{docId}/breakdown/targets (the `ListBreakdownTargets` operationId).
+func (c *Client) ListBreakdownTargets(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListBreakdownTargetsRequest(c.Server, docId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReadBreakdownTracker Read the pushed issues back from the tracker - their state, assignee, delegate and the blocking relations between them. The tracker owns the dependencies after a push, so the breakdown takes them.
+//
+// Corresponds with POST /docs/{docId}/breakdown/tracker (the `ReadBreakdownTracker` operationId).
+func (c *Client) ReadBreakdownTracker(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReadBreakdownTrackerRequest(c.Server, docId)
 	if err != nil {
 		return nil, err
 	}
@@ -6278,6 +6554,188 @@ func NewRevokeInviteRequest(server string, inviteId openapi_types.UUID) (*http.R
 	return req, nil
 }
 
+// NewListLinearSitesRequest constructs an http.Request for the ListLinearSites method
+func NewListLinearSitesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/linear-sites")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateLinearSiteRequest calls the generic CreateLinearSite builder with application/json body
+func NewCreateLinearSiteRequest(server string, body CreateLinearSiteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateLinearSiteRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateLinearSiteRequestWithBody constructs an http.Request for the CreateLinearSite method, with any body, and a specified content type
+func NewCreateLinearSiteRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/linear-sites")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteLinearSiteRequest constructs an http.Request for the DeleteLinearSite method
+func NewDeleteLinearSiteRequest(server string, siteId SiteId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "siteId", siteId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/linear-sites/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateLinearSiteRequest calls the generic UpdateLinearSite builder with application/json body
+func NewUpdateLinearSiteRequest(server string, siteId SiteId, body UpdateLinearSiteJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateLinearSiteRequestWithBody(server, siteId, "application/json", bodyReader)
+}
+
+// NewUpdateLinearSiteRequestWithBody constructs an http.Request for the UpdateLinearSite method, with any body, and a specified content type
+func NewUpdateLinearSiteRequestWithBody(server string, siteId SiteId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "siteId", siteId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/linear-sites/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListLinearSiteTeamsRequest constructs an http.Request for the ListLinearSiteTeams method
+func NewListLinearSiteTeamsRequest(server string, siteId SiteId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "siteId", siteId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/linear-sites/%s/teams", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListMCPConnectionsRequest constructs an http.Request for the ListMCPConnections method
 func NewListMCPConnectionsRequest(server string) (*http.Request, error) {
 	var err error
@@ -7909,25 +8367,21 @@ func NewListBreakdownAssigneesRequest(server string, docId DocId, params *ListBr
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tracker", params.Tracker, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-			return nil, err
-		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
-		}
-
-		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "target", params.Target, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-			return nil, err
-		} else {
-			for _, qp := range strings.Split(queryFrag, "&") {
-				rawQueryFragments = append(rawQueryFragments, qp)
-			}
-		}
-
 		if params.Query != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "query", *params.Query, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Item != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "item", *params.Item, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -7998,6 +8452,165 @@ func NewExportBreakdownRequest(server string, docId DocId, params *ExportBreakdo
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListBreakdownLabelsRequest constructs an http.Request for the ListBreakdownLabels method
+func NewListBreakdownLabelsRequest(server string, docId DocId, params *ListBreakdownLabelsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "docId", docId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/docs/%s/breakdown/labels", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "item", params.Item, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSuggestBreakdownLabelsRequest constructs an http.Request for the SuggestBreakdownLabels method
+func NewSuggestBreakdownLabelsRequest(server string, docId DocId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "docId", docId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/docs/%s/breakdown/labels", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetBreakdownPlanRequest constructs an http.Request for the GetBreakdownPlan method
+func NewGetBreakdownPlanRequest(server string, docId DocId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "docId", docId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/docs/%s/breakdown/plan", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListBreakdownProjectsRequest constructs an http.Request for the ListBreakdownProjects method
+func NewListBreakdownProjectsRequest(server string, docId DocId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "docId", docId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/docs/%s/breakdown/projects", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -8136,8 +8749,8 @@ func NewCheckBreakdownReadersRequestWithBody(server string, docId DocId, content
 	return req, nil
 }
 
-// NewListBreakdownTrackersRequest constructs an http.Request for the ListBreakdownTrackers method
-func NewListBreakdownTrackersRequest(server string, docId DocId) (*http.Request, error) {
+// NewTakeWorkItemRequest constructs an http.Request for the TakeWorkItem method
+func NewTakeWorkItemRequest(server string, docId DocId) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -8152,7 +8765,41 @@ func NewListBreakdownTrackersRequest(server string, docId DocId) (*http.Request,
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/docs/%s/breakdown/trackers", pathParam0)
+	operationPath := fmt.Sprintf("/docs/%s/breakdown/take", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListBreakdownTargetsRequest constructs an http.Request for the ListBreakdownTargets method
+func NewListBreakdownTargetsRequest(server string, docId DocId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "docId", docId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/docs/%s/breakdown/targets", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -8163,6 +8810,40 @@ func NewListBreakdownTrackersRequest(server string, docId DocId) (*http.Request,
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewReadBreakdownTrackerRequest constructs an http.Request for the ReadBreakdownTracker method
+func NewReadBreakdownTrackerRequest(server string, docId DocId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "docId", docId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/docs/%s/breakdown/tracker", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -12996,6 +13677,55 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /admin/invites/{inviteId}/revoke (the `RevokeInvite` operationId).
 	RevokeInviteWithResponse(ctx context.Context, inviteId openapi_types.UUID, reqEditors ...RequestEditorFn) (*RevokeInviteResponse, error)
 
+	// ListLinearSitesWithResponse List the Linear sites, one for each Linear workspace a breakdown can go to (docs/specs/breakdown-overhaul.md).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/linear-sites (the `ListLinearSites` operationId).
+	ListLinearSitesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListLinearSitesResponse, error)
+
+	// CreateLinearSiteWithBodyWithResponse Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/linear-sites (the `CreateLinearSite` operationId).
+	CreateLinearSiteWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateLinearSiteResponse, error)
+
+	// CreateLinearSiteWithResponse Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/linear-sites (the `CreateLinearSite` operationId).
+	CreateLinearSiteWithResponse(ctx context.Context, body CreateLinearSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateLinearSiteResponse, error)
+
+	// DeleteLinearSiteWithResponse Delete a Linear site. Breakdowns that went to it keep their issue links.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /admin/linear-sites/{siteId} (the `DeleteLinearSite` operationId).
+	DeleteLinearSiteWithResponse(ctx context.Context, siteId SiteId, reqEditors ...RequestEditorFn) (*DeleteLinearSiteResponse, error)
+
+	// UpdateLinearSiteWithBodyWithResponse Change a Linear site. Leave api_key out to keep the stored one.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /admin/linear-sites/{siteId} (the `UpdateLinearSite` operationId).
+	UpdateLinearSiteWithBodyWithResponse(ctx context.Context, siteId SiteId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLinearSiteResponse, error)
+
+	// UpdateLinearSiteWithResponse Change a Linear site. Leave api_key out to keep the stored one.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /admin/linear-sites/{siteId} (the `UpdateLinearSite` operationId).
+	UpdateLinearSiteWithResponse(ctx context.Context, siteId SiteId, body UpdateLinearSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLinearSiteResponse, error)
+
+	// ListLinearSiteTeamsWithResponse The teams and the workspace labels of a Linear site, read from Linear, to set its default team, its repo map and its site labels.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/linear-sites/{siteId}/teams (the `ListLinearSiteTeams` operationId).
+	ListLinearSiteTeamsWithResponse(ctx context.Context, siteId SiteId, reqEditors ...RequestEditorFn) (*ListLinearSiteTeamsResponse, error)
+
 	// ListMCPConnectionsWithResponse List the MCP connections (REQ-112).
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -13411,19 +14141,47 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /docs/{docId}/breakdown (the `ProposeBreakdown` operationId).
 	ProposeBreakdownWithResponse(ctx context.Context, docId DocId, body ProposeBreakdownJSONRequestBody, reqEditors ...RequestEditorFn) (*ProposeBreakdownResponse, error)
 
-	// ListBreakdownAssigneesWithResponse The people and the agents an item can be assigned to, read from the tracker.
+	// ListBreakdownAssigneesWithResponse The people and the agents an item can be assigned to, read from the breakdown's target.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /docs/{docId}/breakdown/assignees (the `ListBreakdownAssignees` operationId).
 	ListBreakdownAssigneesWithResponse(ctx context.Context, docId DocId, params *ListBreakdownAssigneesParams, reqEditors ...RequestEditorFn) (*ListBreakdownAssigneesResponse, error)
 
-	// ExportBreakdownWithResponse The breakdown as markdown or CSV, with the same Speccy blocks a push writes, for a team with no tracker connection.
+	// ExportBreakdownWithResponse The breakdown as markdown, as CSV, or as a CSV for Jira's importer with Issue Id, Parent and Blocks columns, with the same Speccy blocks a push writes.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /docs/{docId}/breakdown/export (the `ExportBreakdown` operationId).
 	ExportBreakdownWithResponse(ctx context.Context, docId DocId, params *ExportBreakdownParams, reqEditors ...RequestEditorFn) (*ExportBreakdownResponse, error)
+
+	// ListBreakdownLabelsWithResponse The existing labels one work item can take - its Linear team's and the workspace's, or its GitHub repo's.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /docs/{docId}/breakdown/labels (the `ListBreakdownLabels` operationId).
+	ListBreakdownLabelsWithResponse(ctx context.Context, docId DocId, params *ListBreakdownLabelsParams, reqEditors ...RequestEditorFn) (*ListBreakdownLabelsResponse, error)
+
+	// SuggestBreakdownLabelsWithResponse Suggest labels again for every unpushed item, from the target's existing labels, each with a quote from the doc. A job runs it, as a proposal.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /docs/{docId}/breakdown/labels (the `SuggestBreakdownLabels` operationId).
+	SuggestBreakdownLabelsWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*SuggestBreakdownLabelsResponse, error)
+
+	// GetBreakdownPlanWithResponse The change summary - what a push creates and changes in the tracker now. It writes nothing.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /docs/{docId}/breakdown/plan (the `GetBreakdownPlan` operationId).
+	GetBreakdownPlanWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*GetBreakdownPlanResponse, error)
+
+	// ListBreakdownProjectsWithResponse The open Linear projects of the breakdown's Linear site, to put the breakdown in an existing one.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /docs/{docId}/breakdown/projects (the `ListBreakdownProjects` operationId).
+	ListBreakdownProjectsWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*ListBreakdownProjectsResponse, error)
 
 	// GetBreakdownProposalWithResponse The newest breakdown proposal of this doc.
 	//
@@ -13432,14 +14190,14 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /docs/{docId}/breakdown/proposal (the `GetBreakdownProposal` operationId).
 	GetBreakdownProposalWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*GetBreakdownProposalResponse, error)
 
-	// PushBreakdownWithBodyWithResponse Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+	// PushBreakdownWithBodyWithResponse Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /docs/{docId}/breakdown/push (the `PushBreakdown` operationId).
 	PushBreakdownWithBodyWithResponse(ctx context.Context, docId DocId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PushBreakdownResponse, error)
 
-	// PushBreakdownWithResponse Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+	// PushBreakdownWithResponse Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -13460,12 +14218,26 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /docs/{docId}/breakdown/readers (the `CheckBreakdownReaders` operationId).
 	CheckBreakdownReadersWithResponse(ctx context.Context, docId DocId, body CheckBreakdownReadersJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckBreakdownReadersResponse, error)
 
-	// ListBreakdownTrackersWithResponse The trackers a push can write to, from the admin MCP connections and the GitHub credential.
+	// TakeWorkItemWithResponse Take one ready item - pushed, every blocker closed, not started, and no agent delegate. Speccy moves it to started in the tracker, assigns the caller, and answers its build packet. Two callers never get the same item.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /docs/{docId}/breakdown/trackers (the `ListBreakdownTrackers` operationId).
-	ListBreakdownTrackersWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*ListBreakdownTrackersResponse, error)
+	// Corresponds with POST /docs/{docId}/breakdown/take (the `TakeWorkItem` operationId).
+	TakeWorkItemWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*TakeWorkItemResponse, error)
+
+	// ListBreakdownTargetsWithResponse Where a breakdown can go - each Linear site, and GitHub Issues when Speccy holds a GitHub credential.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /docs/{docId}/breakdown/targets (the `ListBreakdownTargets` operationId).
+	ListBreakdownTargetsWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*ListBreakdownTargetsResponse, error)
+
+	// ReadBreakdownTrackerWithResponse Read the pushed issues back from the tracker - their state, assignee, delegate and the blocking relations between them. The tracker owns the dependencies after a push, so the breakdown takes them.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /docs/{docId}/breakdown/tracker (the `ReadBreakdownTracker` operationId).
+	ReadBreakdownTrackerWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*ReadBreakdownTrackerResponse, error)
 
 	// UpdateBreakdownWithBodyWithResponse Move a stale breakdown to the doc's current version. It quotes each criterion again, keeps the edits, the assignees and the pushed issues, and adds an item for each new trace ID.
 	//
@@ -15354,6 +16126,243 @@ func (r RevokeInviteResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RevokeInviteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListLinearSitesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items []LinearSite `json:"items"`
+	}
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListLinearSitesResponse) GetJSON200() *struct {
+	Items []LinearSite `json:"items"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ListLinearSitesResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListLinearSitesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListLinearSitesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListLinearSitesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListLinearSitesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateLinearSiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *LinearSite
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateLinearSiteResponse) GetJSON201() *LinearSite {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r CreateLinearSiteResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateLinearSiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateLinearSiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateLinearSiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateLinearSiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteLinearSiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r DeleteLinearSiteResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteLinearSiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteLinearSiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteLinearSiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteLinearSiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateLinearSiteResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LinearSite
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateLinearSiteResponse) GetJSON200() *LinearSite {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r UpdateLinearSiteResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateLinearSiteResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateLinearSiteResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateLinearSiteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateLinearSiteResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListLinearSiteTeamsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LinearSiteTeams
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListLinearSiteTeamsResponse) GetJSON200() *LinearSiteTeams {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ListLinearSiteTeamsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListLinearSiteTeamsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListLinearSiteTeamsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListLinearSiteTeamsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListLinearSiteTeamsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -17456,6 +18465,198 @@ func (r ExportBreakdownResponse) ContentType() string {
 	return ""
 }
 
+type ListBreakdownLabelsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *LabelList
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListBreakdownLabelsResponse) GetJSON200() *LabelList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ListBreakdownLabelsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListBreakdownLabelsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBreakdownLabelsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBreakdownLabelsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListBreakdownLabelsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SuggestBreakdownLabelsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *BreakdownProposal
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r SuggestBreakdownLabelsResponse) GetJSON202() *BreakdownProposal {
+	return r.JSON202
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r SuggestBreakdownLabelsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r SuggestBreakdownLabelsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SuggestBreakdownLabelsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SuggestBreakdownLabelsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SuggestBreakdownLabelsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetBreakdownPlanResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ChangeSummary
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetBreakdownPlanResponse) GetJSON200() *ChangeSummary {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r GetBreakdownPlanResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetBreakdownPlanResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetBreakdownPlanResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetBreakdownPlanResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetBreakdownPlanResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListBreakdownProjectsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProjectList
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListBreakdownProjectsResponse) GetJSON200() *ProjectList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ListBreakdownProjectsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListBreakdownProjectsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBreakdownProjectsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBreakdownProjectsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListBreakdownProjectsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetBreakdownProposalResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -17600,32 +18801,32 @@ func (r CheckBreakdownReadersResponse) ContentType() string {
 	return ""
 }
 
-type ListBreakdownTrackersResponse struct {
+type TakeWorkItemResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *TrackerList
+	JSON200 *WorkItemPacket
 	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
 	ApplicationproblemJSONDefault *Problem
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListBreakdownTrackersResponse) GetJSON200() *TrackerList {
+func (r TakeWorkItemResponse) GetJSON200() *WorkItemPacket {
 	return r.JSON200
 }
 
 // GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
-func (r ListBreakdownTrackersResponse) GetApplicationproblemJSONDefault() *Problem {
+func (r TakeWorkItemResponse) GetApplicationproblemJSONDefault() *Problem {
 	return r.ApplicationproblemJSONDefault
 }
 
 // GetBody returns the raw response body bytes
-func (r ListBreakdownTrackersResponse) GetBody() []byte {
+func (r TakeWorkItemResponse) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r ListBreakdownTrackersResponse) Status() string {
+func (r TakeWorkItemResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -17633,7 +18834,7 @@ func (r ListBreakdownTrackersResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r ListBreakdownTrackersResponse) StatusCode() int {
+func (r TakeWorkItemResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -17641,7 +18842,103 @@ func (r ListBreakdownTrackersResponse) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ListBreakdownTrackersResponse) ContentType() string {
+func (r TakeWorkItemResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListBreakdownTargetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TargetList
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListBreakdownTargetsResponse) GetJSON200() *TargetList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ListBreakdownTargetsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListBreakdownTargetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListBreakdownTargetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListBreakdownTargetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListBreakdownTargetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ReadBreakdownTrackerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Breakdown
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ReadBreakdownTrackerResponse) GetJSON200() *Breakdown {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ReadBreakdownTrackerResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ReadBreakdownTrackerResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReadBreakdownTrackerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReadBreakdownTrackerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReadBreakdownTrackerResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23179,6 +24476,97 @@ func (c *ClientWithResponses) RevokeInviteWithResponse(ctx context.Context, invi
 	return ParseRevokeInviteResponse(rsp)
 }
 
+// ListLinearSitesWithResponse List the Linear sites, one for each Linear workspace a breakdown can go to (docs/specs/breakdown-overhaul.md).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/linear-sites (the `ListLinearSites` operationId).
+func (c *ClientWithResponses) ListLinearSitesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListLinearSitesResponse, error) {
+	rsp, err := c.ListLinearSites(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListLinearSitesResponse(rsp)
+}
+
+// CreateLinearSiteWithBodyWithResponse Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/linear-sites (the `CreateLinearSite` operationId).
+func (c *ClientWithResponses) CreateLinearSiteWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateLinearSiteResponse, error) {
+	rsp, err := c.CreateLinearSiteWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateLinearSiteResponse(rsp)
+}
+
+// CreateLinearSiteWithResponse Add a Linear site from a pasted API key. Speccy reads the key's workspace first and refuses a key Linear refuses.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/linear-sites (the `CreateLinearSite` operationId).
+func (c *ClientWithResponses) CreateLinearSiteWithResponse(ctx context.Context, body CreateLinearSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateLinearSiteResponse, error) {
+	rsp, err := c.CreateLinearSite(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateLinearSiteResponse(rsp)
+}
+
+// DeleteLinearSiteWithResponse Delete a Linear site. Breakdowns that went to it keep their issue links.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /admin/linear-sites/{siteId} (the `DeleteLinearSite` operationId).
+func (c *ClientWithResponses) DeleteLinearSiteWithResponse(ctx context.Context, siteId SiteId, reqEditors ...RequestEditorFn) (*DeleteLinearSiteResponse, error) {
+	rsp, err := c.DeleteLinearSite(ctx, siteId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteLinearSiteResponse(rsp)
+}
+
+// UpdateLinearSiteWithBodyWithResponse Change a Linear site. Leave api_key out to keep the stored one.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /admin/linear-sites/{siteId} (the `UpdateLinearSite` operationId).
+func (c *ClientWithResponses) UpdateLinearSiteWithBodyWithResponse(ctx context.Context, siteId SiteId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLinearSiteResponse, error) {
+	rsp, err := c.UpdateLinearSiteWithBody(ctx, siteId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateLinearSiteResponse(rsp)
+}
+
+// UpdateLinearSiteWithResponse Change a Linear site. Leave api_key out to keep the stored one.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /admin/linear-sites/{siteId} (the `UpdateLinearSite` operationId).
+func (c *ClientWithResponses) UpdateLinearSiteWithResponse(ctx context.Context, siteId SiteId, body UpdateLinearSiteJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLinearSiteResponse, error) {
+	rsp, err := c.UpdateLinearSite(ctx, siteId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateLinearSiteResponse(rsp)
+}
+
+// ListLinearSiteTeamsWithResponse The teams and the workspace labels of a Linear site, read from Linear, to set its default team, its repo map and its site labels.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/linear-sites/{siteId}/teams (the `ListLinearSiteTeams` operationId).
+func (c *ClientWithResponses) ListLinearSiteTeamsWithResponse(ctx context.Context, siteId SiteId, reqEditors ...RequestEditorFn) (*ListLinearSiteTeamsResponse, error) {
+	rsp, err := c.ListLinearSiteTeams(ctx, siteId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListLinearSiteTeamsResponse(rsp)
+}
+
 // ListMCPConnectionsWithResponse List the MCP connections (REQ-112).
 //
 // Returns a wrapper object for the known response body format(s).
@@ -23936,7 +25324,7 @@ func (c *ClientWithResponses) ProposeBreakdownWithResponse(ctx context.Context, 
 	return ParseProposeBreakdownResponse(rsp)
 }
 
-// ListBreakdownAssigneesWithResponse The people and the agents an item can be assigned to, read from the tracker.
+// ListBreakdownAssigneesWithResponse The people and the agents an item can be assigned to, read from the breakdown's target.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -23949,7 +25337,7 @@ func (c *ClientWithResponses) ListBreakdownAssigneesWithResponse(ctx context.Con
 	return ParseListBreakdownAssigneesResponse(rsp)
 }
 
-// ExportBreakdownWithResponse The breakdown as markdown or CSV, with the same Speccy blocks a push writes, for a team with no tracker connection.
+// ExportBreakdownWithResponse The breakdown as markdown, as CSV, or as a CSV for Jira's importer with Issue Id, Parent and Blocks columns, with the same Speccy blocks a push writes.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -23960,6 +25348,58 @@ func (c *ClientWithResponses) ExportBreakdownWithResponse(ctx context.Context, d
 		return nil, err
 	}
 	return ParseExportBreakdownResponse(rsp)
+}
+
+// ListBreakdownLabelsWithResponse The existing labels one work item can take - its Linear team's and the workspace's, or its GitHub repo's.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /docs/{docId}/breakdown/labels (the `ListBreakdownLabels` operationId).
+func (c *ClientWithResponses) ListBreakdownLabelsWithResponse(ctx context.Context, docId DocId, params *ListBreakdownLabelsParams, reqEditors ...RequestEditorFn) (*ListBreakdownLabelsResponse, error) {
+	rsp, err := c.ListBreakdownLabels(ctx, docId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBreakdownLabelsResponse(rsp)
+}
+
+// SuggestBreakdownLabelsWithResponse Suggest labels again for every unpushed item, from the target's existing labels, each with a quote from the doc. A job runs it, as a proposal.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /docs/{docId}/breakdown/labels (the `SuggestBreakdownLabels` operationId).
+func (c *ClientWithResponses) SuggestBreakdownLabelsWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*SuggestBreakdownLabelsResponse, error) {
+	rsp, err := c.SuggestBreakdownLabels(ctx, docId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSuggestBreakdownLabelsResponse(rsp)
+}
+
+// GetBreakdownPlanWithResponse The change summary - what a push creates and changes in the tracker now. It writes nothing.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /docs/{docId}/breakdown/plan (the `GetBreakdownPlan` operationId).
+func (c *ClientWithResponses) GetBreakdownPlanWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*GetBreakdownPlanResponse, error) {
+	rsp, err := c.GetBreakdownPlan(ctx, docId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetBreakdownPlanResponse(rsp)
+}
+
+// ListBreakdownProjectsWithResponse The open Linear projects of the breakdown's Linear site, to put the breakdown in an existing one.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /docs/{docId}/breakdown/projects (the `ListBreakdownProjects` operationId).
+func (c *ClientWithResponses) ListBreakdownProjectsWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*ListBreakdownProjectsResponse, error) {
+	rsp, err := c.ListBreakdownProjects(ctx, docId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBreakdownProjectsResponse(rsp)
 }
 
 // GetBreakdownProposalWithResponse The newest breakdown proposal of this doc.
@@ -23975,7 +25415,7 @@ func (c *ClientWithResponses) GetBreakdownProposalWithResponse(ctx context.Conte
 	return ParseGetBreakdownProposalResponse(rsp)
 }
 
-// PushBreakdownWithBodyWithResponse Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+// PushBreakdownWithBodyWithResponse Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -23988,7 +25428,7 @@ func (c *ClientWithResponses) PushBreakdownWithBodyWithResponse(ctx context.Cont
 	return ParsePushBreakdownResponse(rsp)
 }
 
-// PushBreakdownWithResponse Create the unpushed epics and work items as tracker issues. Refused while the breakdown has a MUST finding or is stale. It never edits or closes an issue, and records one handoff with the label breakdown.
+// PushBreakdownWithResponse Apply the change summary - create the project, the milestones, the issues and the relations, rewrite the text of unstarted issues after a new doc version, comment on started ones, and cancel the removed items the caller names. Refused while the breakdown has a MUST finding, is stale, or another push runs. It records one handoff with the label breakdown when it creates an issue.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -24027,17 +25467,43 @@ func (c *ClientWithResponses) CheckBreakdownReadersWithResponse(ctx context.Cont
 	return ParseCheckBreakdownReadersResponse(rsp)
 }
 
-// ListBreakdownTrackersWithResponse The trackers a push can write to, from the admin MCP connections and the GitHub credential.
+// TakeWorkItemWithResponse Take one ready item - pushed, every blocker closed, not started, and no agent delegate. Speccy moves it to started in the tracker, assigns the caller, and answers its build packet. Two callers never get the same item.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /docs/{docId}/breakdown/trackers (the `ListBreakdownTrackers` operationId).
-func (c *ClientWithResponses) ListBreakdownTrackersWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*ListBreakdownTrackersResponse, error) {
-	rsp, err := c.ListBreakdownTrackers(ctx, docId, reqEditors...)
+// Corresponds with POST /docs/{docId}/breakdown/take (the `TakeWorkItem` operationId).
+func (c *ClientWithResponses) TakeWorkItemWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*TakeWorkItemResponse, error) {
+	rsp, err := c.TakeWorkItem(ctx, docId, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseListBreakdownTrackersResponse(rsp)
+	return ParseTakeWorkItemResponse(rsp)
+}
+
+// ListBreakdownTargetsWithResponse Where a breakdown can go - each Linear site, and GitHub Issues when Speccy holds a GitHub credential.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /docs/{docId}/breakdown/targets (the `ListBreakdownTargets` operationId).
+func (c *ClientWithResponses) ListBreakdownTargetsWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*ListBreakdownTargetsResponse, error) {
+	rsp, err := c.ListBreakdownTargets(ctx, docId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListBreakdownTargetsResponse(rsp)
+}
+
+// ReadBreakdownTrackerWithResponse Read the pushed issues back from the tracker - their state, assignee, delegate and the blocking relations between them. The tracker owns the dependencies after a push, so the breakdown takes them.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /docs/{docId}/breakdown/tracker (the `ReadBreakdownTracker` operationId).
+func (c *ClientWithResponses) ReadBreakdownTrackerWithResponse(ctx context.Context, docId DocId, reqEditors ...RequestEditorFn) (*ReadBreakdownTrackerResponse, error) {
+	rsp, err := c.ReadBreakdownTracker(ctx, docId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReadBreakdownTrackerResponse(rsp)
 }
 
 // UpdateBreakdownWithBodyWithResponse Move a stale breakdown to the doc's current version. It quotes each criterion again, keeps the edits, the assignees and the pushed issues, and adds an item for each new trace ID.
@@ -26654,6 +28120,169 @@ func ParseRevokeInviteResponse(rsp *http.Response) (*RevokeInviteResponse, error
 	return response, nil
 }
 
+// ParseListLinearSitesResponse parses an HTTP response from a ListLinearSitesWithResponse call
+func ParseListLinearSitesResponse(rsp *http.Response) (*ListLinearSitesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListLinearSitesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []LinearSite `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateLinearSiteResponse parses an HTTP response from a CreateLinearSiteWithResponse call
+func ParseCreateLinearSiteResponse(rsp *http.Response) (*CreateLinearSiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateLinearSiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest LinearSite
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteLinearSiteResponse parses an HTTP response from a DeleteLinearSiteWithResponse call
+func ParseDeleteLinearSiteResponse(rsp *http.Response) (*DeleteLinearSiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteLinearSiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateLinearSiteResponse parses an HTTP response from a UpdateLinearSiteWithResponse call
+func ParseUpdateLinearSiteResponse(rsp *http.Response) (*UpdateLinearSiteResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateLinearSiteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LinearSite
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListLinearSiteTeamsResponse parses an HTTP response from a ListLinearSiteTeamsWithResponse call
+func ParseListLinearSiteTeamsResponse(rsp *http.Response) (*ListLinearSiteTeamsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListLinearSiteTeamsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LinearSiteTeams
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListMCPConnectionsResponse parses an HTTP response from a ListMCPConnectionsWithResponse call
 func ParseListMCPConnectionsResponse(rsp *http.Response) (*ListMCPConnectionsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -28091,6 +29720,138 @@ func ParseExportBreakdownResponse(rsp *http.Response) (*ExportBreakdownResponse,
 	return response, nil
 }
 
+// ParseListBreakdownLabelsResponse parses an HTTP response from a ListBreakdownLabelsWithResponse call
+func ParseListBreakdownLabelsResponse(rsp *http.Response) (*ListBreakdownLabelsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBreakdownLabelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest LabelList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSuggestBreakdownLabelsResponse parses an HTTP response from a SuggestBreakdownLabelsWithResponse call
+func ParseSuggestBreakdownLabelsResponse(rsp *http.Response) (*SuggestBreakdownLabelsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SuggestBreakdownLabelsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest BreakdownProposal
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetBreakdownPlanResponse parses an HTTP response from a GetBreakdownPlanWithResponse call
+func ParseGetBreakdownPlanResponse(rsp *http.Response) (*GetBreakdownPlanResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetBreakdownPlanResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ChangeSummary
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListBreakdownProjectsResponse parses an HTTP response from a ListBreakdownProjectsWithResponse call
+func ParseListBreakdownProjectsResponse(rsp *http.Response) (*ListBreakdownProjectsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBreakdownProjectsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProjectList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetBreakdownProposalResponse parses an HTTP response from a GetBreakdownProposalWithResponse call
 func ParseGetBreakdownProposalResponse(rsp *http.Response) (*GetBreakdownProposalResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -28190,22 +29951,88 @@ func ParseCheckBreakdownReadersResponse(rsp *http.Response) (*CheckBreakdownRead
 	return response, nil
 }
 
-// ParseListBreakdownTrackersResponse parses an HTTP response from a ListBreakdownTrackersWithResponse call
-func ParseListBreakdownTrackersResponse(rsp *http.Response) (*ListBreakdownTrackersResponse, error) {
+// ParseTakeWorkItemResponse parses an HTTP response from a TakeWorkItemWithResponse call
+func ParseTakeWorkItemResponse(rsp *http.Response) (*TakeWorkItemResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ListBreakdownTrackersResponse{
+	response := &TakeWorkItemResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest TrackerList
+		var dest WorkItemPacket
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListBreakdownTargetsResponse parses an HTTP response from a ListBreakdownTargetsWithResponse call
+func ParseListBreakdownTargetsResponse(rsp *http.Response) (*ListBreakdownTargetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListBreakdownTargetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TargetList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseReadBreakdownTrackerResponse parses an HTTP response from a ReadBreakdownTrackerWithResponse call
+func ParseReadBreakdownTrackerResponse(rsp *http.Response) (*ReadBreakdownTrackerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReadBreakdownTrackerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Breakdown
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

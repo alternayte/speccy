@@ -49,6 +49,7 @@ type Querier interface {
 	DeleteGithubUserToken(ctx context.Context, arg DeleteGithubUserTokenParams) error
 	DeleteGithubUserTokens(ctx context.Context, workspaceID uuid.UUID) error
 	DeleteHandoffsOfSpecDoc(ctx context.Context, specDocID uuid.UUID) error
+	DeleteLinearSite(ctx context.Context, arg DeleteLinearSiteParams) error
 	DeleteLinkStates(ctx context.Context, specDocID uuid.UUID) error
 	DeleteLinkStatesOfSpecDoc(ctx context.Context, specDocID uuid.UUID) error
 	DeleteLinksFrom(ctx context.Context, fromSpecDocID uuid.UUID) error
@@ -83,6 +84,8 @@ type Querier interface {
 	DeleteVersionFilesOfSpecDoc(ctx context.Context, specDocID uuid.UUID) error
 	DeleteVersionsOfSpecDoc(ctx context.Context, specDocID uuid.UUID) error
 	DeleteWaiversOfSpecDoc(ctx context.Context, specDocID uuid.UUID) error
+	// A claim older than cutoff no longer holds the item.
+	ExpireBreakdownTake(ctx context.Context, arg ExpireBreakdownTakeParams) error
 	// Ends a run that its job left queued or running. A run that reached an end stays as it is.
 	FailActiveRun(ctx context.Context, arg FailActiveRunParams) error
 	FailVerificationRun(ctx context.Context, arg FailVerificationRunParams) error
@@ -110,6 +113,7 @@ type Querier interface {
 	GetGithubSource(ctx context.Context, arg GetGithubSourceParams) (GithubSource, error)
 	GetGithubUserToken(ctx context.Context, arg GetGithubUserTokenParams) (GithubUserToken, error)
 	GetHandoff(ctx context.Context, arg GetHandoffParams) (Handoff, error)
+	GetLinearSite(ctx context.Context, arg GetLinearSiteParams) (LinearSite, error)
 	GetMCPConnection(ctx context.Context, arg GetMCPConnectionParams) (McpConnection, error)
 	GetNotifyWebhook(ctx context.Context, workspaceID uuid.UUID) (NotifyWebhook, error)
 	GetPrBatch(ctx context.Context, arg GetPrBatchParams) (PrBatch, error)
@@ -152,6 +156,7 @@ type Querier interface {
 	InsertGithubSource(ctx context.Context, arg InsertGithubSourceParams) error
 	InsertHandoff(ctx context.Context, arg InsertHandoffParams) error
 	InsertInvite(ctx context.Context, arg InsertInviteParams) error
+	InsertLinearSite(ctx context.Context, arg InsertLinearSiteParams) error
 	InsertLink(ctx context.Context, arg InsertLinkParams) error
 	InsertLinkState(ctx context.Context, arg InsertLinkStateParams) error
 	InsertMCPConnection(ctx context.Context, arg InsertMCPConnectionParams) error
@@ -206,6 +211,7 @@ type Querier interface {
 	ListBackends(ctx context.Context, workspaceID uuid.UUID) ([]ModelBackend, error)
 	ListBreakdownIssues(ctx context.Context, breakdownID uuid.UUID) ([]BreakdownIssue, error)
 	ListBreakdownIssuesOfSpecDoc(ctx context.Context, specDocID uuid.UUID) ([]BreakdownIssue, error)
+	ListBreakdownTakes(ctx context.Context, arg ListBreakdownTakesParams) ([]BreakdownTake, error)
 	ListBuildThreads(ctx context.Context, workspaceID uuid.UUID) ([]ThreadView, error)
 	ListBundleAuthors(ctx context.Context, bundleID uuid.UUID) ([]string, error)
 	ListBundles(ctx context.Context, arg ListBundlesParams) ([]Bundle, error)
@@ -225,6 +231,7 @@ type Querier interface {
 	ListHandoffs(ctx context.Context, specDocID uuid.UUID) ([]Handoff, error)
 	ListInboxRead(ctx context.Context, arg ListInboxReadParams) ([]string, error)
 	ListInvites(ctx context.Context, workspaceID uuid.UUID) ([]Invite, error)
+	ListLinearSites(ctx context.Context, workspaceID uuid.UUID) ([]LinearSite, error)
 	ListLinkStates(ctx context.Context, specDocID uuid.UUID) ([]LinkState, error)
 	ListLinksFrom(ctx context.Context, fromSpecDocID uuid.UUID) ([]Link, error)
 	ListLinksTo(ctx context.Context, targetSpecDocID uuid.NullUUID) ([]Link, error)
@@ -267,6 +274,8 @@ type Querier interface {
 	ListWorkspaceHandoffs(ctx context.Context, workspaceID uuid.UUID) ([]Handoff, error)
 	ListWorkspaceVerificationRuns(ctx context.Context, workspaceID uuid.UUID) ([]VerificationRun, error)
 	ListWorkspaceWaivers(ctx context.Context, workspaceID uuid.UUID) ([]WaiverView, error)
+	// A push holds the breakdown; a hold older than cutoff is from a push that died.
+	LockBreakdownPush(ctx context.Context, arg LockBreakdownPushParams) (int64, error)
 	MarkInboxItemRead(ctx context.Context, arg MarkInboxItemReadParams) error
 	MoveAdoptedLinks(ctx context.Context, arg MoveAdoptedLinksParams) error
 	// A source that covers another takes over its adopted types.
@@ -317,15 +326,21 @@ type Querier interface {
 	StartRunExecution(ctx context.Context, arg StartRunExecutionParams) error
 	StartVerificationRun(ctx context.Context, id uuid.UUID) error
 	StopPrBatchItems(ctx context.Context, arg StopPrBatchItemsParams) error
+	// A claim succeeds when no claim holds the item.
+	TakeBreakdownItem(ctx context.Context, arg TakeBreakdownItemParams) (int64, error)
 	ThreadIDsOfSpecDoc(ctx context.Context, specDocID uuid.NullUUID) ([]uuid.UUID, error)
 	// A review read the entry, so it stays past the next prune. One write a day at most.
 	TouchCache(ctx context.Context, arg TouchCacheParams) error
+	UnlockBreakdownPush(ctx context.Context, id uuid.UUID) error
 	UnspendInvite(ctx context.Context, id uuid.UUID) error
 	UpdateBackend(ctx context.Context, arg UpdateBackendParams) error
 	// The edit applies only when the caller read the newest revision.
 	UpdateBreakdown(ctx context.Context, arg UpdateBreakdownParams) (int64, error)
+	// A sync rewrote the issue's text from a newer doc version.
+	UpdateBreakdownIssueText(ctx context.Context, arg UpdateBreakdownIssueTextParams) error
 	// A scan keeps the title and the source of a bundle in step, and un-archives it.
 	UpdateBundle(ctx context.Context, arg UpdateBundleParams) error
+	UpdateLinearSite(ctx context.Context, arg UpdateLinearSiteParams) error
 	UpdateMCPConnection(ctx context.Context, arg UpdateMCPConnectionParams) error
 	UpdatePrBatchItem(ctx context.Context, arg UpdatePrBatchItemParams) error
 	UpdateQuestionCites(ctx context.Context, arg UpdateQuestionCitesParams) error

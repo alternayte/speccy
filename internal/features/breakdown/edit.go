@@ -2,12 +2,14 @@ package breakdown
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/google/uuid"
 
+	pgdb "github.com/alternayte/speccy/db/postgres"
 	"github.com/alternayte/speccy/internal/features/version"
 	"github.com/alternayte/speccy/internal/kernel"
 	"github.com/alternayte/speccy/internal/store"
@@ -36,6 +38,22 @@ type Op struct {
 	// Answer and Reason close a coverage finding.
 	Answer string `json:"answer,omitempty"`
 	Reason string `json:"reason,omitempty"`
+	// Tracker, Site and Project are a set_target: Project is an existing Linear project's ID,
+	// or empty for a new project.
+	Tracker string     `json:"tracker,omitempty"`
+	Site    *uuid.UUID `json:"site,omitempty"`
+	Project string     `json:"project,omitempty"`
+	// Label is the label an add_label adds; LabelID is the label a remove_label removes.
+	Label   *LabelRef `json:"label,omitempty"`
+	LabelID string    `json:"label_id,omitempty"`
+	// projectName and projectURL are what checkTarget read of the project.
+	projectName, projectURL string
+}
+
+// LabelRef names one label of the tracker.
+type LabelRef struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // The edit kinds.
@@ -56,36 +74,101 @@ const (
 	OpCover        = "cover"
 	OpUncover      = "uncover"
 	OpRemoveItem   = "remove_item"
+	OpTarget       = "set_target"
+	OpAddLabel     = "add_label"
+	OpRemoveLabel  = "remove_label"
 	opNoteMaxChars = 4000
 )
 
 // Edit applies ops to the breakdown, in order and all or none. basedOn is the revision the
-// caller read.
+// caller read. A dependency between two pushed items is written to the tracker first: the
+// tracker owns it after the push.
 func (a *API) Edit(ctx context.Context, docID uuid.UUID, basedOn int64, ops []Op) (Stored, error) {
 	if len(ops) == 0 {
 		return Stored{}, kernel.Invalid("no_ops", "Name at least one change.")
 	}
 	// Read what the edit checks against before the transaction: SQLite has one connection, so a
 	// read outside the transaction would wait for it.
-	doc, err := a.docTraceIDs(ctx, docID)
+	doc, err := a.docDefinitions(ctx, docID)
 	if err != nil {
 		return Stored{}, err
 	}
+	q := a.DB.Queries()
+	b, err := version.Bundle(ctx, q, a.Workspace, docID)
+	if err != nil {
+		return Stored{}, err
+	}
+	cur, ok, err := a.load(ctx, q, b.ID)
+	if err != nil {
+		return Stored{}, err
+	}
+	if !ok {
+		return Stored{}, noBreakdown()
+	}
+	issues, err := q.ListBreakdownIssues(ctx, cur.Row.ID)
+	if err != nil {
+		return Stored{}, err
+	}
+	// Dry run: the ops apply to a copy, so a refused op writes nothing to the tracker.
+	trial := cloneBody(cur.Body)
+	pushed := pushedSet(issues)
+	for i := range ops {
+		switch ops[i].Kind {
+		case OpTarget:
+			if err := a.checkTarget(ctx, &ops[i]); err != nil {
+				return Stored{}, err
+			}
+		case OpAddLabel:
+			if err := a.checkLabel(ctx, trial, ops[i]); err != nil {
+				return Stored{}, err
+			}
+		}
+		if err := apply(&trial, ops[i], pushed, doc, kernel.ActorFrom(ctx).UserID); err != nil {
+			return Stored{}, numbered(err, i, ops)
+		}
+	}
+	if err := a.writeDependencies(ctx, cur.Body, trial, issues); err != nil {
+		return Stored{}, err
+	}
 	return a.edit(ctx, docID, basedOn, func(s *Stored, q store.Querier) error {
-		pushed, err := a.pushedItems(ctx, q, s.Row.ID)
+		rows, err := q.ListBreakdownIssues(ctx, s.Row.ID)
 		if err != nil {
 			return err
 		}
+		pushed := pushedSet(rows)
 		for i, op := range ops {
 			if err := apply(&s.Body, op, pushed, doc, kernel.ActorFrom(ctx).UserID); err != nil {
-				if ke, ok := kernel.AsError(err); ok && len(ops) > 1 {
-					ke.Detail = fmt.Sprintf("Change %d (%s): %s", i+1, op.Kind, ke.Detail)
-				}
-				return err
+				return numbered(err, i, ops)
 			}
 		}
 		return nil
 	})
+}
+
+func numbered(err error, i int, ops []Op) error {
+	if ke, ok := kernel.AsError(err); ok && len(ops) > 1 {
+		ke.Detail = fmt.Sprintf("Change %d (%s): %s", i+1, ops[i].Kind, ke.Detail)
+	}
+	return err
+}
+
+// cloneBody copies a body deeply enough for a dry run.
+func cloneBody(b Body) Body {
+	raw, _ := json.Marshal(b)
+	var out Body
+	_ = json.Unmarshal(raw, &out)
+	return out
+}
+
+// pushedSet are the IDs of the items with an issue.
+func pushedSet(rows []pgdb.BreakdownIssue) map[string]bool {
+	out := map[string]bool{}
+	for _, r := range rows {
+		if r.Kind == "item" {
+			out[r.ItemID] = true
+		}
+	}
+	return out
 }
 
 // edit reads the breakdown, checks the revision, runs fn, and saves. basedOn 0 takes the newest
@@ -118,8 +201,9 @@ func (a *API) edit(ctx context.Context, docID uuid.UUID, basedOn int64, fn func(
 	return out, err
 }
 
-// docTraceIDs are the trace IDs the doc defines at its current version.
-func (a *API) docTraceIDs(ctx context.Context, docID uuid.UUID) (map[string]bool, error) {
+// docDefinitions are the trace IDs the doc defines at its current version, each with its
+// definition as a criterion.
+func (a *API) docDefinitions(ctx context.Context, docID uuid.UUID) (map[string]Criterion, error) {
 	q := a.DB.Queries()
 	b, err := version.Bundle(ctx, q, a.Workspace, docID)
 	if err != nil {
@@ -129,16 +213,16 @@ func (a *API) docTraceIDs(ctx context.Context, docID uuid.UUID) (map[string]bool
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]bool{}
+	out := map[string]Criterion{}
 	for _, def := range d.defs {
-		out[def.ID] = true
+		out[def.ID] = definitionCriterion(d, def)
 	}
 	return out, nil
 }
 
 // apply runs one edit on the body. pushed are the items with a tracker issue: their trace IDs
 // cannot move, because the issue would not change with them.
-func apply(b *Body, op Op, pushed map[string]bool, doc map[string]bool, actor string) error {
+func apply(b *Body, op Op, pushed map[string]bool, doc map[string]Criterion, actor string) error {
 	need := func(id string) (*Item, error) {
 		it := b.item(id)
 		if it == nil {
@@ -245,11 +329,20 @@ func apply(b *Body, op Op, pushed map[string]bool, doc map[string]bool, actor st
 			b.Items[i].DependsOn = slices.DeleteFunc(uniq(deps), func(d string) bool { return d == b.Items[i].ID })
 		}
 	case OpMoveTrace:
-		if !doc[op.TraceID] {
+		def, ok := doc[op.TraceID]
+		if !ok {
 			return kernel.Invalid("unknown_trace_id", "The doc defines no trace ID %s.", op.TraceID)
 		}
 		if op.From == op.To {
 			return nil
+		}
+		// A trace ID sits in one item: one that comes from no item must be in none.
+		if op.From == "" {
+			for _, it := range b.Items {
+				if slices.Contains(it.TraceIDs, op.TraceID) {
+					return kernel.Invalid("trace_id_in_item", "%s is in %q. Move it from there.", op.TraceID, it.Title)
+				}
+			}
 		}
 		if err := notPushed(op.From, op.To); err != nil {
 			return err
@@ -290,6 +383,10 @@ func apply(b *Body, op Op, pushed map[string]bool, doc map[string]bool, actor st
 		}
 		if op.To != "" {
 			to := b.item(op.To)
+			// A trace ID from no item brings its definition from the doc.
+			if len(moved) == 0 && !hasTrace(to.Criteria, op.TraceID) {
+				moved = append(moved, def)
+			}
 			for _, c := range moved {
 				if !hasQuote(to.Criteria, c.Quote) {
 					to.Criteria = append(to.Criteria, c)
@@ -426,7 +523,7 @@ func apply(b *Body, op Op, pushed map[string]bool, doc map[string]bool, actor st
 			b.Items[i].DependsOn = slices.DeleteFunc(b.Items[i].DependsOn, func(d string) bool { return d == gone })
 		}
 	case OpCover:
-		if !doc[op.TraceID] {
+		if _, ok := doc[op.TraceID]; !ok {
 			return kernel.Invalid("unknown_trace_id", "The doc defines no trace ID %s.", op.TraceID)
 		}
 		if !slices.Contains(CoverAnswers, op.Answer) {
@@ -444,6 +541,40 @@ func apply(b *Body, op Op, pushed map[string]bool, doc map[string]bool, actor st
 		b.Covered = append(b.Covered, Cover{TraceID: op.TraceID, Answer: op.Answer, Reason: strings.TrimSpace(op.Reason), By: actor})
 	case OpUncover:
 		b.Covered = slices.DeleteFunc(b.Covered, func(c Cover) bool { return c.TraceID == op.TraceID })
+	case OpTarget:
+		return applyTarget(b, op, len(pushed) > 0)
+	case OpAddLabel:
+		it, err := need(op.Item)
+		if err != nil {
+			return err
+		}
+		if pushed[it.ID] {
+			return kernel.Conflict("item_pushed", "Item %q is an issue in the tracker. Change its labels there.", it.Title)
+		}
+		if op.Label == nil || op.Label.ID == "" {
+			return kernel.Invalid("no_label", "Name the label to add.")
+		}
+		if !slices.ContainsFunc(it.Labels, func(l ItemLabel) bool { return l.ID == op.Label.ID }) {
+			it.Labels = append(it.Labels, ItemLabel{ID: op.Label.ID, Name: op.Label.Name})
+		}
+		it.Rejected = slices.DeleteFunc(it.Rejected, func(id string) bool { return id == op.Label.ID })
+	case OpRemoveLabel:
+		it, err := need(op.Item)
+		if err != nil {
+			return err
+		}
+		if pushed[it.ID] {
+			return kernel.Conflict("item_pushed", "Item %q is an issue in the tracker. Change its labels there.", it.Title)
+		}
+		i := slices.IndexFunc(it.Labels, func(l ItemLabel) bool { return l.ID == op.LabelID })
+		if i < 0 {
+			return kernel.NotFound("no_label", "Item %q has no label %s.", it.Title, op.LabelID)
+		}
+		// A removed suggestion stays removed: a later suggestion skips it.
+		if it.Labels[i].Suggested && !slices.Contains(it.Rejected, op.LabelID) {
+			it.Rejected = append(it.Rejected, op.LabelID)
+		}
+		it.Labels = slices.Delete(it.Labels, i, i+1)
 	default:
 		return kernel.Invalid("bad_op", "Speccy knows no change %q.", op.Kind)
 	}

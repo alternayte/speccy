@@ -144,8 +144,8 @@ checks:
   - slug: breakdown.one-repo
     stage: breakdown
     level: MUST
-    what: Each work item changes one repo.
-    fix: Split the item into one item per repo.
+    what: Each work item changes the repos of one Linear team, or one repo when the breakdown goes to GitHub Issues.
+    fix: Split the item into one item per team, or per repo on GitHub.
   - slug: breakdown.testable
     stage: breakdown
     level: SHOULD
@@ -154,8 +154,8 @@ checks:
   - slug: breakdown.size
     stage: breakdown
     level: SHOULD
-    what: No work item holds more trace IDs than the profile's breakdown.max_trace_ids.
-    fix: Split the item.
+    what: The breakdown holds as many work items as the profile's breakdown.items range allows for the doc's size. One work item is one agent session.
+    fix: Merge the items of one section that do not depend on each other, or split the largest item where a dependency or another team divides it.
   - slug: breakdown.divergence
     stage: breakdown
     level: SHOULD

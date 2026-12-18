@@ -152,6 +152,10 @@ func (a Adapter) DeleteHandoffsOfSpecDoc(ctx context.Context, specDocID uuid.UUI
 	return a.q.DeleteHandoffsOfSpecDoc(ctx, specDocID)
 }
 
+func (a Adapter) DeleteLinearSite(ctx context.Context, arg pgdb.DeleteLinearSiteParams) error {
+	return a.q.DeleteLinearSite(ctx, DeleteLinearSiteParams(arg))
+}
+
 func (a Adapter) DeleteLinkStates(ctx context.Context, specDocID uuid.UUID) error {
 	return a.q.DeleteLinkStates(ctx, specDocID)
 }
@@ -280,6 +284,10 @@ func (a Adapter) DeleteWaiversOfSpecDoc(ctx context.Context, specDocID uuid.UUID
 	return a.q.DeleteWaiversOfSpecDoc(ctx, specDocID)
 }
 
+func (a Adapter) ExpireBreakdownTake(ctx context.Context, arg pgdb.ExpireBreakdownTakeParams) error {
+	return a.q.ExpireBreakdownTake(ctx, ExpireBreakdownTakeParams(arg))
+}
+
 func (a Adapter) FailActiveRun(ctx context.Context, arg pgdb.FailActiveRunParams) error {
 	return a.q.FailActiveRun(ctx, FailActiveRunParams(arg))
 }
@@ -402,6 +410,11 @@ func (a Adapter) GetGithubUserToken(ctx context.Context, arg pgdb.GetGithubUserT
 func (a Adapter) GetHandoff(ctx context.Context, arg pgdb.GetHandoffParams) (pgdb.Handoff, error) {
 	r, err := a.q.GetHandoff(ctx, GetHandoffParams(arg))
 	return pgdb.Handoff(r), err
+}
+
+func (a Adapter) GetLinearSite(ctx context.Context, arg pgdb.GetLinearSiteParams) (pgdb.LinearSite, error) {
+	r, err := a.q.GetLinearSite(ctx, GetLinearSiteParams(arg))
+	return pgdb.LinearSite(r), err
 }
 
 func (a Adapter) GetMCPConnection(ctx context.Context, arg pgdb.GetMCPConnectionParams) (pgdb.McpConnection, error) {
@@ -593,6 +606,10 @@ func (a Adapter) InsertHandoff(ctx context.Context, arg pgdb.InsertHandoffParams
 
 func (a Adapter) InsertInvite(ctx context.Context, arg pgdb.InsertInviteParams) error {
 	return a.q.InsertInvite(ctx, InsertInviteParams(arg))
+}
+
+func (a Adapter) InsertLinearSite(ctx context.Context, arg pgdb.InsertLinearSiteParams) error {
+	return a.q.InsertLinearSite(ctx, InsertLinearSiteParams(arg))
 }
 
 func (a Adapter) InsertLink(ctx context.Context, arg pgdb.InsertLinkParams) error {
@@ -870,6 +887,18 @@ func (a Adapter) ListBreakdownIssuesOfSpecDoc(ctx context.Context, specDocID uui
 	return out, nil
 }
 
+func (a Adapter) ListBreakdownTakes(ctx context.Context, arg pgdb.ListBreakdownTakesParams) ([]pgdb.BreakdownTake, error) {
+	rows, err := a.q.ListBreakdownTakes(ctx, ListBreakdownTakesParams(arg))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]pgdb.BreakdownTake, len(rows))
+	for i, r := range rows {
+		out[i] = pgdb.BreakdownTake(r)
+	}
+	return out, nil
+}
+
 func (a Adapter) ListBuildThreads(ctx context.Context, workspaceID uuid.UUID) ([]pgdb.ThreadView, error) {
 	rows, err := a.q.ListBuildThreads(ctx, workspaceID)
 	if err != nil {
@@ -1066,6 +1095,18 @@ func (a Adapter) ListInvites(ctx context.Context, workspaceID uuid.UUID) ([]pgdb
 	out := make([]pgdb.Invite, len(rows))
 	for i, r := range rows {
 		out[i] = pgdb.Invite(r)
+	}
+	return out, nil
+}
+
+func (a Adapter) ListLinearSites(ctx context.Context, workspaceID uuid.UUID) ([]pgdb.LinearSite, error) {
+	rows, err := a.q.ListLinearSites(ctx, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]pgdb.LinearSite, len(rows))
+	for i, r := range rows {
+		out[i] = pgdb.LinearSite(r)
 	}
 	return out, nil
 }
@@ -1514,6 +1555,10 @@ func (a Adapter) ListWorkspaceWaivers(ctx context.Context, workspaceID uuid.UUID
 	return out, nil
 }
 
+func (a Adapter) LockBreakdownPush(ctx context.Context, arg pgdb.LockBreakdownPushParams) (int64, error) {
+	return a.q.LockBreakdownPush(ctx, LockBreakdownPushParams(arg))
+}
+
 func (a Adapter) MarkInboxItemRead(ctx context.Context, arg pgdb.MarkInboxItemReadParams) error {
 	return a.q.MarkInboxItemRead(ctx, MarkInboxItemReadParams(arg))
 }
@@ -1696,12 +1741,20 @@ func (a Adapter) StopPrBatchItems(ctx context.Context, arg pgdb.StopPrBatchItems
 	return a.q.StopPrBatchItems(ctx, StopPrBatchItemsParams(arg))
 }
 
+func (a Adapter) TakeBreakdownItem(ctx context.Context, arg pgdb.TakeBreakdownItemParams) (int64, error) {
+	return a.q.TakeBreakdownItem(ctx, TakeBreakdownItemParams(arg))
+}
+
 func (a Adapter) ThreadIDsOfSpecDoc(ctx context.Context, specDocID uuid.NullUUID) ([]uuid.UUID, error) {
 	return a.q.ThreadIDsOfSpecDoc(ctx, specDocID)
 }
 
 func (a Adapter) TouchCache(ctx context.Context, arg pgdb.TouchCacheParams) error {
 	return a.q.TouchCache(ctx, TouchCacheParams(arg))
+}
+
+func (a Adapter) UnlockBreakdownPush(ctx context.Context, id uuid.UUID) error {
+	return a.q.UnlockBreakdownPush(ctx, id)
 }
 
 func (a Adapter) UnspendInvite(ctx context.Context, id uuid.UUID) error {
@@ -1716,8 +1769,16 @@ func (a Adapter) UpdateBreakdown(ctx context.Context, arg pgdb.UpdateBreakdownPa
 	return a.q.UpdateBreakdown(ctx, UpdateBreakdownParams(arg))
 }
 
+func (a Adapter) UpdateBreakdownIssueText(ctx context.Context, arg pgdb.UpdateBreakdownIssueTextParams) error {
+	return a.q.UpdateBreakdownIssueText(ctx, UpdateBreakdownIssueTextParams(arg))
+}
+
 func (a Adapter) UpdateBundle(ctx context.Context, arg pgdb.UpdateBundleParams) error {
 	return a.q.UpdateBundle(ctx, UpdateBundleParams(arg))
+}
+
+func (a Adapter) UpdateLinearSite(ctx context.Context, arg pgdb.UpdateLinearSiteParams) error {
+	return a.q.UpdateLinearSite(ctx, UpdateLinearSiteParams(arg))
 }
 
 func (a Adapter) UpdateMCPConnection(ctx context.Context, arg pgdb.UpdateMCPConnectionParams) error {

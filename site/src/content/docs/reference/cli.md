@@ -63,13 +63,15 @@ Usage:
   speccy export <path> --format zip|html                 Export a bundle, or its HTML report.
   speccy handoff <path> --out <folder>                   Write a bundle's build packet for a coding agent.
                 [--label <name>] [--acknowledged]
-  speccy breakdown propose|show|edit|update|readers|push|export <path>
+  speccy breakdown propose|show|edit|update|readers|plan|push|export <path>
                                                          Propose, check, edit and push a breakdown of a
                                                          Build Ready doc into epics and work items. Run
                                                          speccy breakdown for the flags of each step.
   speccy work-item <issue URL, key or bundle/item> [--server URL] [--json]
                                                          Print the slice of the spec one work item builds,
                                                          at the version it was pushed from.
+  speccy work take <path> [--json]                       Take the next ready work item of a pushed breakdown:
+                                                         Speccy starts its issue, assigns you, and prints it.
   speccy report <path> --handoff <id> --text <text>      Report what a build learned about the doc.
                 [--blocked | --note] [--section "A › B"] [--trace-id REQ-012]
   speccy waive <doc path> <finding ID> --reason "<reason>" [--approve]

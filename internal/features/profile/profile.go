@@ -116,14 +116,29 @@ type Verify struct {
 	MaxMapperFiles int `yaml:"max_mapper_files" json:"max_mapper_files"`
 }
 
+// ItemRange is the fewest and the most work items of a breakdown of a doc of size sz.
+func (b Breakdown) ItemRange(sz string) (lo, hi int) {
+	r, ok := b.Items[sz]
+	if !ok || len(r) != 2 {
+		r = defaults.Breakdown.Items[sz]
+	}
+	if len(r) != 2 {
+		return 1, 25
+	}
+	return r[0], r[1]
+}
+
 // Breakdown holds the rules Speccy follows when it proposes epics and work items from a Build
 // Ready doc of this type (#154).
 type Breakdown struct {
 	// Epic says what one epic is for this doc type, in words the proposing model reads.
 	Epic string `yaml:"epic" json:"epic"`
-	// MaxTraceIDs is the largest work item, as a count of trace IDs. A larger item gets the
-	// SHOULD finding breakdown.size.
-	MaxTraceIDs int `yaml:"max_trace_ids" json:"max_trace_ids"`
+	// MaxTraceIDs is no longer read. The item count range replaced it
+	// (docs/specs/breakdown-overhaul.md); a stored profile that sets it still loads.
+	MaxTraceIDs int `yaml:"max_trace_ids,omitempty" json:"max_trace_ids,omitempty"`
+	// Items is the range of the work item count of one breakdown, by doc size: one work item
+	// is one agent session. A breakdown outside it gets the SHOULD finding breakdown.size.
+	Items map[string][]int `yaml:"items" json:"items"`
 	// Order are the rules that order the items, in words the proposing model reads.
 	Order []string `yaml:"order" json:"order"`
 }
@@ -276,8 +291,8 @@ var defaults = Profile{
 		MaxMapperFiles: 200,
 	},
 	Breakdown: Breakdown{
-		Epic:        "One epic per outcome a user or an operator can see, built from one or more top-level sections. An epic is never a layer of the stack.",
-		MaxTraceIDs: 4,
+		Epic:  "One epic per outcome a user or an operator can see, built from one or more top-level sections. An epic is never a layer of the stack.",
+		Items: map[string][]int{"feature": {1, 3}, "app": {3, 10}, "initiative": {8, 25}},
 		Order: []string{
 			"A provider comes before its consumer: the item that builds a table, an API or an event comes before the item that uses it.",
 			"Expand before contract: for a change to an interface or a migration, the item that adds the new shape comes before the item that removes the old one.",
@@ -366,8 +381,21 @@ func Parse(origin string, src []byte, readTemplate func(string) ([]byte, error))
 	if p.Verify.MaxMapperFiles <= 0 {
 		p.Verify.MaxMapperFiles = defaults.Verify.MaxMapperFiles
 	}
-	if p.Breakdown.MaxTraceIDs <= 0 {
-		p.Breakdown.MaxTraceIDs = defaults.Breakdown.MaxTraceIDs
+	for size, r := range p.Breakdown.Items {
+		if _, ok := kernel.ParseSize(size); !ok {
+			problems = append(problems, "/breakdown/items: "+size+" is not a size: use feature, app or initiative")
+		}
+		if len(r) != 2 || r[0] < 1 || r[0] > r[1] {
+			problems = append(problems, "/breakdown/items/"+size+": give two counts, the fewest and the most items, such as [3, 10]")
+		}
+	}
+	for size, r := range defaults.Breakdown.Items {
+		if _, ok := p.Breakdown.Items[size]; !ok {
+			if p.Breakdown.Items == nil {
+				p.Breakdown.Items = map[string][]int{}
+			}
+			p.Breakdown.Items[size] = r
+		}
 	}
 	if strings.TrimSpace(p.Breakdown.Epic) == "" {
 		p.Breakdown.Epic = defaults.Breakdown.Epic

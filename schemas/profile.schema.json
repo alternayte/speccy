@@ -150,7 +150,17 @@
       "description": "The rules Speccy follows when it proposes epics and work items from a Build Ready doc of this type.",
       "properties": {
         "epic": { "type": "string", "description": "What one epic is for this doc type. Default: one epic per outcome a user or an operator can see, never a layer of the stack." },
-        "max_trace_ids": { "type": "integer", "minimum": 1, "description": "The largest work item, as a count of trace IDs. A larger item gets the SHOULD finding breakdown.size. Default 4." },
+        "max_trace_ids": { "type": "integer", "minimum": 1, "description": "No longer read. The items range replaced it. A profile that sets it still loads." },
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The fewest and the most work items of one breakdown, by the doc's size. One work item is one agent session. A breakdown outside the range gets the SHOULD finding breakdown.size. Default: feature [1, 3], app [3, 10], initiative [8, 25].",
+          "properties": {
+            "feature": { "$ref": "#/$defs/itemRange" },
+            "app": { "$ref": "#/$defs/itemRange" },
+            "initiative": { "$ref": "#/$defs/itemRange" }
+          }
+        },
         "order": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "The rules that order the items. A list you set replaces the default: a provider before its consumer, and expand before contract for an interface or a migration." }
       }
     },
@@ -248,6 +258,7 @@
     }
   },
   "$defs": {
+    "itemRange": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2, "description": "The fewest and the most work items." },
     "hostPattern": {
       "type": "string",
       "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$",

@@ -25,7 +25,7 @@ import (
 
 // PromptPropose is the prompt version of the proposal, so a change to the prompt invalidates the
 // cache of its answers.
-const PromptPropose = "breakdown-propose-1"
+const PromptPropose = "breakdown-propose-2"
 
 const (
 	systemPropose = "You split one spec doc into epics and work items that builders take one at a time. " +
@@ -62,7 +62,7 @@ var proposeSchema = []byte(`{
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["key", "epic", "title", "trace_ids", "heading_path", "criteria", "repos", "depends_on", "questions"],
+        "required": ["key", "epic", "title", "trace_ids", "heading_path", "criteria", "repos", "depends_on", "questions", "labels"],
         "properties": {
           "key": { "type": "string" },
           "epic": { "type": "string" },
@@ -80,7 +80,16 @@ var proposeSchema = []byte(`{
           },
           "repos": { "type": "array", "items": { "type": "string" } },
           "depends_on": { "type": "array", "items": { "type": "string" } },
-          "questions": { "type": "array", "items": { "type": "string" } }
+          "questions": { "type": "array", "items": { "type": "string" } },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "quote"],
+              "properties": { "name": { "type": "string" }, "quote": { "type": "string" } }
+            }
+          }
         }
       }
     }
@@ -103,9 +112,10 @@ type proposal struct {
 			Doc   string `json:"doc"`
 			Quote string `json:"quote"`
 		} `json:"criteria"`
-		Repos     []string `json:"repos"`
-		DependsOn []string `json:"depends_on"`
-		Questions []string `json:"questions"`
+		Repos     []string    `json:"repos"`
+		DependsOn []string    `json:"depends_on"`
+		Questions []string    `json:"questions"`
+		Labels    []suggested `json:"labels"`
 	} `json:"items"`
 }
 
@@ -119,6 +129,13 @@ type docText struct {
 	defs    []lint.Definition
 	repos   []string
 	linked  []linkedDoc
+	// size is the doc's size, and min and max the item count range for it.
+	size     string
+	min, max int
+	// teams names the Linear team of each repo, when the breakdown goes to Linear.
+	teams map[string]string
+	// labels are the labels the items can take, when the breakdown has a target.
+	labels *catalog
 }
 
 type linkedDoc struct {
@@ -208,8 +225,10 @@ func implementedBy(main []byte) []string {
 }
 
 // Propose makes a new breakdown of the doc's current version, and replaces the one the doc had.
-// A doc that is not Build Ready is refused, unless the caller acknowledged it.
-func (a *API) Propose(ctx context.Context, docID uuid.UUID, ack bool) (Stored, error) {
+// A doc that is not Build Ready is refused, unless the caller acknowledged it. The breakdown
+// goes to the target the caller names, else the bundle's last one, else the only one there is,
+// and the proposal suggests that target's labels.
+func (a *API) Propose(ctx context.Context, docID uuid.UUID, ack bool, tracker string, siteID *uuid.UUID) (Stored, error) {
 	q := a.DB.Queries()
 	b, result, err := a.mayPropose(ctx, docID, ack)
 	if err != nil {
@@ -218,6 +237,42 @@ func (a *API) Propose(ctx context.Context, docID uuid.UUID, ack bool) (Stored, e
 	d, err := a.read(ctx, q, b, true)
 	if err != nil {
 		return Stored{}, err
+	}
+	var last *Target
+	if old, ok, err := a.load(ctx, q, b.ID); err != nil {
+		return Stored{}, err
+	} else if ok {
+		last = old.Body.Target
+	}
+	target, err := a.chooseTarget(ctx, tracker, siteID, last)
+	if err != nil {
+		return Stored{}, err
+	}
+	d.size = string(a.size(ctx, b, d.main))
+	d.min, d.max = d.prof.Breakdown.ItemRange(d.size)
+	if target != nil {
+		cn, err := a.open(ctx, target)
+		if err != nil {
+			return Stored{}, err
+		}
+		// The labels of the place of each repo, and of an item with no repo.
+		probes := []Item{{}}
+		for _, r := range d.repos {
+			probes = append(probes, Item{Repos: []string{r}})
+		}
+		cat, err := a.loadCatalog(ctx, cn, probes)
+		if err != nil {
+			return Stored{}, err
+		}
+		d.labels = &cat
+		if cn.target.Tracker == TrackerLinear {
+			d.teams = map[string]string{}
+			for _, r := range d.repos {
+				if t, _ := cn.site.teamFor(r); t != nil {
+					d.teams[r] = t.Key
+				}
+			}
+		}
 	}
 	res, err := a.Gateway.Call(ctx, model.Call{
 		Role: model.RoleReviewer, PromptVersion: PromptPropose, System: systemPropose,
@@ -231,6 +286,7 @@ func (a *API) Propose(ctx context.Context, docID uuid.UUID, ack bool) (Stored, e
 		return Stored{}, err
 	}
 	body := build(d, p)
+	body.Target = target
 
 	raw, err := json.Marshal(body)
 	if err != nil {
@@ -310,7 +366,7 @@ func proposePrompt(d docText) string {
 	sb.WriteString("Split the spec doc below into epics and work items.\n\n")
 	sb.WriteString("Rules of this doc type:\n")
 	fmt.Fprintf(&sb, "- What an epic is: %s\n", d.prof.Breakdown.Epic)
-	fmt.Fprintf(&sb, "- A work item holds at most %d trace IDs.\n", d.prof.Breakdown.MaxTraceIDs)
+	fmt.Fprintf(&sb, "- The doc's size is %s, so the breakdown holds %d to %d work items. Stay inside that range.\n", d.size, d.min, d.max)
 	for _, o := range d.prof.Breakdown.Order {
 		fmt.Fprintf(&sb, "- Order: %s\n", o)
 	}
@@ -324,7 +380,9 @@ How to answer:
 - criteria are the acceptance criteria: sentences copied word for word from the doc. Set doc to "" for this doc, or to the slug of a linked doc when you copy from it. Never paraphrase. Never join two sentences.
 - repos lists the repos the item changes, chosen from the repo list below. Leave it empty when none fits.
 - questions lists what a builder must ask the author before building the item, when the doc does not say. Leave it empty when the doc says enough.
-- One item is one pull request a builder can review in one sitting. An item that spans two repos is two items.
+- One work item is one agent session: the largest vertical slice that one coding agent builds in one session and one person reviews as one pull request. Fewer, larger items beat many small ones.
+- Split an item only when one part needs another part built first, or when its parts belong to different teams. Merge the parts of one section that do not depend on each other into one item.
+- labels lists the labels of the item, from the label list of its place, each with the doc sentence that gives its reason. Leave it empty when no sentence gives one.
 `)
 	sb.WriteString("\nTrace IDs, with their definitions:\n")
 	if len(d.defs) == 0 {
@@ -344,7 +402,14 @@ How to answer:
 		sb.WriteString("(none: the doc has no implemented-by link)\n")
 	}
 	for _, r := range d.repos {
+		if t, ok := d.teams[r]; ok {
+			fmt.Fprintf(&sb, "- %s (Linear team %s; repos of one team stay in one item)\n", r, t)
+			continue
+		}
 		fmt.Fprintf(&sb, "- %s\n", r)
+	}
+	if d.labels != nil {
+		d.labels.prompt(&sb)
 	}
 	sb.WriteString("\nThe spec doc:\n" + untrustedStart + "\n")
 	sb.Write(d.main)
@@ -460,6 +525,9 @@ func build(d docText, p proposal) Body {
 		}
 		if item.Title == "" {
 			item.Title = strings.Join(item.TraceIDs, ", ")
+		}
+		if d.labels != nil {
+			item.Labels = d.labels.keep(d, item, it.Labels)
 		}
 		body.Items = append(body.Items, item)
 	}

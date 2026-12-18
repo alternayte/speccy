@@ -36,10 +36,23 @@ type Finding struct {
 	TraceID string
 }
 
-// checks runs the deterministic checks, and reports the reader check that is current. traceIDs
-// are the doc's trace IDs; grammar is true when the profile enables the requirement grammar
-// check.
-func checks(b Body, traceIDs []string, maxTraceIDs int, grammar bool) []Finding {
+// rules are what the checks read besides the body.
+type rules struct {
+	// TraceIDs are the doc's trace IDs.
+	TraceIDs []string
+	// Size is the doc's size, and Min and Max the item count range for it.
+	Size     string
+	Min, Max int
+	// Grammar is true when the profile enables the requirement grammar check.
+	Grammar bool
+	// TeamOf gives the Linear team of a repo. nil when the breakdown does not go to Linear: then
+	// an item changes one repo.
+	TeamOf func(repo string) string
+}
+
+// checks runs the deterministic checks, and reports the reader check that is current.
+func checks(b Body, r rules) []Finding {
+	traceIDs, grammar := r.TraceIDs, r.Grammar
 	var out []Finding
 	covered := map[string]bool{}
 	for _, it := range b.Items {
@@ -57,13 +70,26 @@ func checks(b Body, traceIDs []string, maxTraceIDs int, grammar bool) []Finding 
 		}
 	}
 	for _, it := range b.Items {
+		if it.Removed || it.Canceled {
+			continue
+		}
 		if len(it.TraceIDs) == 0 && len(it.HeadingPath) == 0 {
 			out = append(out, Finding{Slug: CheckOrphan, Level: kernel.Must, Items: []string{it.ID},
 				Message: fmt.Sprintf("%q has no trace ID and no section, so nothing in the doc says what it builds.", it.Title)})
 		}
-		if len(it.Repos) > 1 {
+		if r.TeamOf == nil && len(it.Repos) > 1 {
 			out = append(out, Finding{Slug: CheckOneRepo, Level: kernel.Must, Items: []string{it.ID},
-				Message: fmt.Sprintf("%q changes %s. Split it into one item per repo.", it.Title, strings.Join(it.Repos, " and "))})
+				Message: fmt.Sprintf("%q changes %s. A GitHub issue lives in one repo: split it into one item per repo.", it.Title, strings.Join(it.Repos, " and "))})
+		}
+		if r.TeamOf != nil && len(it.Repos) > 1 {
+			teams := map[string]bool{}
+			for _, repo := range it.Repos {
+				teams[r.TeamOf(repo)] = true
+			}
+			if len(teams) > 1 {
+				out = append(out, Finding{Slug: CheckOneRepo, Level: kernel.Must, Items: []string{it.ID},
+					Message: fmt.Sprintf("%q changes %s, which belong to different Linear teams. Split it into one item per team.", it.Title, strings.Join(it.Repos, " and "))})
+			}
 		}
 		if !testable(it, grammar) {
 			msg := fmt.Sprintf("%q has no criterion a test can check: none states a MUST, a SHALL or a SHOULD.", it.Title)
@@ -72,14 +98,24 @@ func checks(b Body, traceIDs []string, maxTraceIDs int, grammar bool) []Finding 
 			}
 			out = append(out, Finding{Slug: CheckTestable, Level: kernel.Should, Items: []string{it.ID}, Message: msg})
 		}
-		if maxTraceIDs > 0 && len(it.TraceIDs) > maxTraceIDs {
-			out = append(out, Finding{Slug: CheckSize, Level: kernel.Should, Items: []string{it.ID},
-				Message: fmt.Sprintf("%q holds %d trace IDs. The profile's limit is %d. Split it.", it.Title, len(it.TraceIDs), maxTraceIDs)})
-		}
 		if r := it.Readers; r != nil && r.Diverge && r.Hash == hashItem(it) {
 			out = append(out, Finding{Slug: CheckReaders, Level: kernel.Should, Items: []string{it.ID},
 				Message: fmt.Sprintf("Two readers would build %q in different ways: %s", it.Title, r.Reason)})
 		}
+	}
+	live := 0
+	for _, it := range b.Items {
+		if !it.Removed && !it.Canceled {
+			live++
+		}
+	}
+	switch {
+	case r.Max > 0 && live > r.Max:
+		out = append(out, Finding{Slug: CheckSize, Level: kernel.Should, Items: []string{},
+			Message: fmt.Sprintf("The breakdown has %d work items. A %s doc takes %d to %d: one item is one agent session. Merge items in one section that do not depend on each other.", live, r.Size, r.Min, r.Max)})
+	case live > 0 && live < r.Min:
+		out = append(out, Finding{Slug: CheckSize, Level: kernel.Should, Items: []string{},
+			Message: fmt.Sprintf("The breakdown has %d work item%s. A %s doc takes %d to %d: one item is one agent session. Split the largest item where a dependency or another team divides it.", live, plural(live), r.Size, r.Min, r.Max)})
 	}
 	for _, cyc := range cycles(b.Items) {
 		names := make([]string, len(cyc))

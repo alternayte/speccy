@@ -18,7 +18,6 @@ import (
 	"github.com/alternayte/speccy/internal/features/profile"
 	"github.com/alternayte/speccy/internal/features/review"
 	"github.com/alternayte/speccy/internal/kernel"
-	"github.com/alternayte/speccy/internal/mcpclient"
 	"github.com/alternayte/speccy/internal/model"
 	"github.com/alternayte/speccy/internal/source/github"
 	"github.com/alternayte/speccy/internal/store"
@@ -35,11 +34,10 @@ type API struct {
 	// Questions lists a run's build questions with the readers' answers.
 	Questions *review.API
 	People    kernel.Directory
-	// Connection opens the admin MCP connection for a tracker host, or returns ok false when
-	// the admin configured none.
-	Connection func(ctx context.Context, host string) (mcpclient.Connection, bool, error)
-	// Hosts lists the hosts the admin MCP connections name, to offer a Jira site to push to.
-	Hosts func(ctx context.Context) ([]string, error)
+	// Sealer opens the API keys of the Linear sites.
+	Sealer *kernel.Sealer
+	// LinearURL is Linear's GraphQL endpoint. Empty is Linear's own; a test sets its fake.
+	LinearURL string
 	// GitHub returns the client for a GitHub host, as the review service gets it.
 	GitHub func(ctx context.Context, apiURL string) (*github.Client, error)
 	// BaseURL is the address people open Speccy at, for the work item URL in an issue.
@@ -70,6 +68,23 @@ type Body struct {
 	// NextItem and NextEpic number new items and epics, so an ID never comes back after a delete.
 	NextItem int `json:"next_item"`
 	NextEpic int `json:"next_epic"`
+	// Target is where the breakdown goes. The bundle keeps it, so the next push goes there too.
+	Target *Target `json:"target,omitempty"`
+	// TrackerReadAt is when Speccy last read the pushed issues back from the tracker.
+	TrackerReadAt string `json:"tracker_read_at,omitempty"`
+}
+
+// Target is where a breakdown goes: a Linear site and its project, or GitHub Issues.
+type Target struct {
+	Tracker string    `json:"tracker"`
+	Site    uuid.UUID `json:"site,omitempty"`
+	// ProjectID is the existing Linear project the person picked, or the project a push
+	// created. Empty before the first push of a new project.
+	ProjectID   string `json:"project_id,omitempty"`
+	ProjectName string `json:"project_name,omitempty"`
+	ProjectURL  string `json:"project_url,omitempty"`
+	// Existing is true when the person picked an existing project.
+	Existing bool `json:"existing,omitempty"`
 }
 
 // Epic is one group of work items.
@@ -102,6 +117,48 @@ type Item struct {
 	Changed []string `json:"changed,omitempty"`
 	// Readers is the newest reader check of this item, while the item is as the readers read it.
 	Readers *ReaderCheck `json:"readers,omitempty"`
+	// Labels are the labels the push sets, besides the site labels: suggested with a quote, or
+	// added by a person.
+	Labels []ItemLabel `json:"labels,omitempty"`
+	// Rejected are the IDs of suggested labels a person removed. A new suggestion skips them.
+	Rejected []string `json:"rejected,omitempty"`
+	// Removed is true for a pushed item whose trace IDs all left the doc.
+	Removed bool `json:"removed,omitempty"`
+	// Canceled is true when a push canceled the issue of a removed item.
+	Canceled bool `json:"canceled,omitempty"`
+	// Tracker is what the tracker said about the item's issue at the last read.
+	Tracker *TrackerState `json:"tracker,omitempty"`
+	// Noted is the doc version a push commented about on the item's started issue, so a second
+	// push does not comment again.
+	Noted *uuid.UUID `json:"noted,omitempty"`
+}
+
+// ItemLabel is one label of an item. ID is the tracker's: a Linear label ID, or a GitHub label
+// name. A suggested label carries the doc sentence that gives its reason.
+type ItemLabel struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Quote       string   `json:"quote,omitempty"`
+	HeadingPath []string `json:"heading_path,omitempty"`
+	Suggested   bool     `json:"suggested,omitempty"`
+}
+
+// TrackerState is the state of a pushed item's issue as the tracker gave it.
+type TrackerState struct {
+	State     string `json:"state"`
+	StateType string `json:"state_type"`
+	Assignee  string `json:"assignee,omitempty"`
+	Delegate  string `json:"delegate,omitempty"`
+}
+
+// done reports whether the issue is closed: completed or canceled.
+func (t *TrackerState) done() bool {
+	return t != nil && (t.StateType == "completed" || t.StateType == "canceled" || t.StateType == "closed")
+}
+
+// notStarted reports whether no one started the issue.
+func (t *TrackerState) notStarted() bool {
+	return t == nil || t.StateType == "triage" || t.StateType == "backlog" || t.StateType == "unstarted" || t.StateType == "open"
 }
 
 // Criterion is one acceptance criterion: a quote, with the heading path it sits under.

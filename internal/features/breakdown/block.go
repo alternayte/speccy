@@ -18,6 +18,8 @@ type Block struct {
 	TraceIDs []string `yaml:"trace_ids" json:"trace_ids"`
 	Doc      string   `yaml:"doc" json:"doc"`
 	WorkItem string   `yaml:"work_item" json:"work_item"`
+	// Kind names an epic's parent issue as epic:<id>. Empty for a work item.
+	Kind string `yaml:"kind,omitempty" json:"kind,omitempty"`
 }
 
 var blockRe = regexp.MustCompile(`(?s)<!--\s*speccy\s*\n(.*?)-->`)
@@ -46,6 +48,14 @@ func issueBody(it Item, answers []Answer, epic string, blk Block) string {
 	var sb strings.Builder
 	if epic != "" {
 		fmt.Fprintf(&sb, "Part of **%s**.\n\n", epic)
+	}
+	// The repo by its full name, so a builder agent routes the issue to it.
+	switch len(it.Repos) {
+	case 0:
+	case 1:
+		fmt.Fprintf(&sb, "Repo: %s\n\n", it.Repos[0])
+	default:
+		fmt.Fprintf(&sb, "Repos: %s\n\n", strings.Join(it.Repos, ", "))
 	}
 	if len(it.TraceIDs) > 0 {
 		fmt.Fprintf(&sb, "Trace IDs: %s\n\n", strings.Join(it.TraceIDs, ", "))

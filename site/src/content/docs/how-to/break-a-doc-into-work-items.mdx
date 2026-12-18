@@ -1,6 +1,6 @@
 ---
 title: Break a doc into work items
-description: Propose a breakdown of a Build Ready doc, fix its findings, assign each work item, push it to Linear, Jira or GitHub Issues, and verify each pull request against its work item.
+description: Propose a breakdown of a Build Ready doc, fix its findings, check the change summary, push it to Linear or GitHub Issues, take its work items in parallel agent sessions, and verify each pull request against its work item.
 sidebar: { order: 8 }
 ---
 
@@ -15,12 +15,10 @@ A breakdown is the set of epics and work items Speccy proposes from one spec doc
 - The doc is Build Ready. Speccy refuses a doc that is not, and names the MUST count. You can propose it anyway, and the breakdown records the verdict.
 - **Admin** names a model for the reviewer role. The reader check also uses the reader and judge roles.
 - To push, Speccy has a way to write to the tracker:
-  - **Linear:** an MCP connection in **Admin → Connectors** that lists the host `linear.app`.
-  - **Jira Cloud:** a connection to Atlassian's MCP server that lists your `atlassian.net` host.
-  - **Jira Data Center:** a connection to the `mcp-atlassian` server that lists your Jira host.
+  - **Linear:** a Linear site in **Admin → Linear**. Paste a personal API key of the workspace, choose the default team, and map each repo to the team that builds it. Add one site for each workspace in Linear.
   - **GitHub Issues:** the GitHub credential Speccy already holds. It needs permission to write issues.
 
-With no connection, you can export the breakdown as markdown or CSV.
+With no tracker, you can export the breakdown as markdown or CSV. A Jira team uses **Export for Jira**: one CSV with **Issue Id**, **Parent** and **Blocks** columns. In Jira's CSV import, map **Parent** to the parent field and **Blocks** to the Blocks link type.
 
 ## Propose the breakdown
 
@@ -33,7 +31,7 @@ On a Build Ready doc of size app or initiative, the next action reads **Break it
 
 1. Click **Break it down**.
 
-2. Click **Propose a breakdown**. Speccy reads the doc and proposes epics and work items under the profile's `breakdown:` rules.
+2. When Speccy knows more than one tracker, choose where the breakdown goes. Then click **Propose a breakdown**. Speccy reads the doc and proposes epics and work items under the profile's `breakdown:` rules, with labels from that tracker.
 
 3. Read the findings at the top. A MUST finding blocks the push.
 
@@ -43,7 +41,7 @@ On a Build Ready doc of size app or initiative, the next action reads **Break it
 <TabItem label="CLI">
 
 ```sh
-speccy breakdown propose specs/notify/SPEC.md
+speccy breakdown propose specs/notify/SPEC.md --tracker linear
 speccy breakdown show specs/notify/SPEC.md
 ```
 
@@ -55,6 +53,10 @@ Ask the agent to call `propose_breakdown` with the bundle, then `get_breakdown`.
 </TabItem>
 </Tabs>
 
+## How big a work item is
+
+One work item is one agent session. It is the largest vertical slice that one coding agent builds and one person reviews as one pull request. The proposal splits an item only for a dependency or for a different team. It merges the parts of one section that do not depend on each other. The doc's size sets how many items the breakdown holds. The defaults are 1 to 3 for a feature, 3 to 10 for an app, and 8 to 25 for an initiative. The profile's `breakdown.items` changes the range.
+
 ## Fix the findings
 
 | Check | Level | What to do |
@@ -62,35 +64,42 @@ Ask the agent to call `propose_breakdown` with the bundle, then `get_breakdown`.
 | `breakdown.coverage` | MUST | Add the trace ID to a work item, or say why it needs none: out of scope, covered elsewhere, or no build work. |
 | `breakdown.orphan` | MUST | Move a trace ID into the item, or remove the item. |
 | `breakdown.cycle` | MUST | Remove one dependency of the loop. |
-| `breakdown.one-repo` | MUST | Split the item into one item per repo. |
+| `breakdown.one-repo` | MUST | Split the item into one item per Linear team, or one per repo on GitHub. |
 | `breakdown.testable` | SHOULD | Make sure the item holds a criterion a test can check. |
-| `breakdown.size` | SHOULD | Split an item with more trace IDs than `breakdown.max_trace_ids`. |
+| `breakdown.size` | SHOULD | Merge or split items until the count is inside the `breakdown.items` range for the doc's size. |
 | `breakdown.divergence` | SHOULD | Change the doc where two readers read the item in different ways. |
 
-Each item has an **Edit** menu: split, merge, dependencies, assignee, note, and order. Click a trace ID to move it to another item. **Check with readers** gives the item to two readers, who each say what they build from it. It costs model calls, so it runs only when you click it.
+The screen lists the work items by epic. Each row shows the item's title, its team or repo, when it can start, and one state. Click a row to open the item in the right pane. Edit the title, the repo, the dependencies, the labels, the assignee and the note there. **Structure** splits, merges and moves the item. **Check with readers** gives the item to two readers, who each say what they build from it. It costs model calls, so it runs only when you click it.
+
+"Starts now" marks an item with no dependency left to build. Items that start now can run in parallel sessions.
 
 A person who cannot edit the doc sees the breakdown and comments on an item. The comment opens a thread on the section the item quotes.
 
+## Labels
+
+The proposal suggests labels for each item from the labels that already exist in the item's Linear team or GitHub repo. A suggestion carries the doc sentence that gives its reason, and Speccy keeps it only when that sentence is in the doc. Remove a suggestion, and it stays removed. Add any existing label of the item's team. A site label, which the Linear site settings name, goes on every pushed issue. **More → Suggest labels again** asks for new suggestions after you change where the breakdown goes.
+
 ## Assign the work items
 
-Pick the tracker and where the issues go under **Push to a tracker** first: the Linear team, the Jira project URL, or the GitHub repo. Then:
-
-- **Edit → Assignee** on an item picks a person or an agent from the tracker. The list shows agents apart from people.
-- **Default assignee** on an epic gives every item of the epic with no assignee of its own that person or agent.
-
-In Linear, an agent you assign becomes the delegate of the issue, and Linear starts its agent session.
+**Assignee** in the item pane picks a person or an agent from the tracker. The list shows agents apart from people. An epic's default assignee goes to every item of the epic with no assignee of its own. In Linear, an agent becomes the delegate of the issue, and Linear starts its agent session. An agent such as Factoree that waits for blockers starts an item only when its blockers close.
 
 ## Push the breakdown
 
 <Steps>
 
-1. Click **Push N work items**.
+1. Choose where the breakdown goes in the top row. For Linear, choose a new project or an existing one.
 
-2. Read the issue keys that the push created.
+2. Click **Create in Linear**, or **Create GitHub issues**.
+
+3. Read the change summary: the project and its milestones, each new issue with its team, labels and delegate, and the blocking relations. Nothing is written until you push.
+
+4. Click **Push**.
 
 </Steps>
 
-The push creates an issue for each epic and each work item that has none, with the dependencies as blocking relations and the assignees. It never edits or closes an issue. A second push creates only the new items. The push records one handoff with the label `breakdown`, so History and the false-ready rate count it.
+In Linear, a breakdown of two or more items is one project. Each epic becomes a milestone of the project, and each item an issue in the team its repo maps to. One epic gives no milestone, and one item gives one issue with no project. On GitHub, each item is an issue in its own repo, and each epic a parent issue in the doc's first implemented-by repo.
+
+A push that stops part way keeps what it did. Speccy gives each Linear project, milestone and issue a fixed ID, so the next push finds what the first one made and creates nothing twice. The push records one handoff with the label `breakdown`, so History and the false-ready rate count it.
 
 Each issue holds the criteria and the agreed build answers for people, and one Speccy block for a builder:
 
@@ -109,13 +118,25 @@ work_item: https://speccy.example.com/docs/.../breakdown?item=i4
 
 Speccy stores each issue as an external link of the doc, so `coherence.external` flags an issue that someone edits to contradict the doc.
 
-<Aside type="caution">
-After a new doc version, the breakdown reads stale and names the items whose trace IDs or quotes changed. **Update to version N** quotes the new text and keeps your edits, the assignees and the pushed issues. Speccy does not edit an issue it pushed: you decide what to do with the issues it names.
-</Aside>
+## After the push
+
+The tracker owns the dependencies after the push. Each time the breakdown opens, Speccy reads the pushed issues back: their state, their assignee and delegate, and the blocking relations between them. Remove a relation in Linear, and the breakdown drops it. Add a dependency in Speccy, and Speccy writes it to Linear at once.
+
+After a new doc version, the breakdown reads stale. **Update to version N** quotes the new text and keeps your edits, the assignees and the pushed issues. The next push rewrites the text of each issue that has not started, and comments on each started issue with the criteria that changed. It does not change the text under an agent that works on it. A pushed item whose trace IDs all left the doc reads "Left the doc", and the change summary offers to cancel its issue.
+
+## Run work items in parallel sessions
+
+Each agent session takes the next ready item. A ready item has all its blockers closed, is not started, and has no agent delegate. Speccy moves its issue to started and assigns you, so a second session never gets the same item.
+
+```sh
+speccy work take specs/notify/SPEC.md
+```
+
+The MCP tool `take_work_item` does the same. **Copy prompt** in the item pane gives one line to start a session on that item.
 
 ## Build from a work item
 
-A builder reads the slice of the spec one item builds, at the version the push took:
+A builder reads the slice of the spec one item builds, at the version its issue quotes:
 
 ```sh
 speccy work-item ENG-123 --server https://speccy.example.com

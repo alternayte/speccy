@@ -22,6 +22,7 @@ import {
 import { problemMessage } from "@/lib/problem";
 import { BackendDialog, kinds } from "./backend-dialog";
 import { GitHubSection } from "./github-section";
+import { LinearSection } from "./linear-section";
 import { MCPSection } from "./mcp-section";
 import { NotificationsSection } from "./notifications-section";
 import { ModelPicker } from "./model-picker";
@@ -68,6 +69,14 @@ export function AdminPage() {
           </p>
         </header>
         <GitHubSection />
+        <header id="linear">
+          <h1 className="text-xl font-semibold tracking-tight">Linear</h1>
+          <p className="mt-1 text-sm text-ink-2">
+            Send breakdowns to Linear: each one becomes a project, with its epics as milestones and its work items as
+            issues in the team of their repo.
+          </p>
+        </header>
+        <LinearSection />
         <header>
           <h1 className="text-xl font-semibold tracking-tight">Models</h1>
           <p className="mt-1 text-sm text-ink-2">

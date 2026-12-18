@@ -12,17 +12,20 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/alternayte/speccy/internal/http/api"
 )
 
-const breakdownUsage = `Usage: speccy breakdown propose <path> [--acknowledged]
+const breakdownUsage = `Usage: speccy breakdown propose <path> [--tracker linear|github] [--site <Linear site ID>] [--acknowledged]
        speccy breakdown show <path> [--json]
        speccy breakdown edit <path> --based-on <revision> --ops '<JSON list>' | --ops @<file>
        speccy breakdown update <path> --based-on <revision> [--acknowledged]
        speccy breakdown readers <path> --item <item>
-       speccy breakdown push <path> --tracker linear|jira|github --target <team, project URL or owner/name>
-                             --based-on <revision> [--acknowledged]
-       speccy breakdown export <path> --format markdown|csv
+       speccy breakdown plan <path> [--json]
+       speccy breakdown push <path> --based-on <revision> [--cancel <item>,<item>] [--acknowledged]
+       speccy breakdown export <path> --format markdown|csv|jira
+       speccy work take <path> [--json]
 `
 
 // runBreakdown is speccy breakdown: the same breakdown steps as the MCP tools, for a builder or
@@ -94,6 +97,18 @@ func runBreakdown(args []string, stdout, stderr io.Writer) int {
 		body := api.ProposeBreakdownJSONRequestBody{}
 		if ack {
 			body.Acknowledged = &ack
+		}
+		if t := flags["tracker"]; t != "" {
+			tr := api.ProposeBreakdownRequestTracker(t)
+			body.Tracker = &tr
+		}
+		if v := flags["site"]; v != "" {
+			id, err := uuid.Parse(v)
+			if err != nil {
+				fmt.Fprintln(stderr, "speccy breakdown: --site is the ID of a Linear site.")
+				return exitUsage
+			}
+			body.SiteId = &id
 		}
 		res, err := c.ProposeBreakdownWithResponse(ctx, b.Id, body)
 		if err != nil {
@@ -178,15 +193,34 @@ func runBreakdown(args []string, stdout, stderr io.Writer) int {
 			return fail(res.ApplicationproblemJSONDefault, res.StatusCode())
 		}
 		out = res.JSON200
+	case "plan":
+		res, err := c.GetBreakdownPlanWithResponse(ctx, b.Id)
+		if err != nil {
+			return fail(nil, 0)
+		}
+		if res.JSON200 == nil {
+			return fail(res.ApplicationproblemJSONDefault, res.StatusCode())
+		}
+		if bools["json"] {
+			return printJSON(stdout, res.JSON200)
+		}
+		fmt.Fprint(stdout, summaryText(*res.JSON200))
+		if len(res.JSON200.Blocking) > 0 {
+			return exitNotReady
+		}
+		return exitOK
 	case "push":
-		if basedOn == 0 || flags["tracker"] == "" || flags["target"] == "" {
+		if basedOn == 0 {
 			fmt.Fprint(stderr, breakdownUsage)
 			return exitUsage
 		}
-		body := api.PushBreakdownJSONRequestBody{BasedOn: basedOn, Tracker: api.PushBreakdownRequestTracker(flags["tracker"]),
-			Target: flags["target"]}
+		body := api.PushBreakdownJSONRequestBody{BasedOn: basedOn}
 		if ack {
 			body.Acknowledged = &ack
+		}
+		if v := flags["cancel"]; v != "" {
+			ids := strings.Split(v, ",")
+			body.Cancel = &ids
 		}
 		res, err := c.PushBreakdownWithResponse(ctx, b.Id, body)
 		if err != nil {
@@ -198,13 +232,27 @@ func runBreakdown(args []string, stdout, stderr io.Writer) int {
 		if bools["json"] {
 			return printJSON(stdout, res.JSON200)
 		}
-		if len(res.JSON200.Created) == 0 {
-			fmt.Fprintln(stdout, "Every item is already an issue. The push created nothing.")
+		if len(res.JSON200.Done) == 0 {
+			fmt.Fprintln(stdout, "The tracker already holds the breakdown. The push changed nothing.")
 			return exitOK
 		}
+		fmt.Fprintf(stdout, "The push %s.\n", strings.Join(res.JSON200.Done, ", "))
 		for _, cr := range res.JSON200.Created {
 			fmt.Fprintf(stdout, "%-5s %-12s %s  %s\n", cr.Kind, cr.Key, cr.Title, cr.Url)
 		}
+		return exitOK
+	case "take":
+		res, err := c.TakeWorkItemWithResponse(ctx, b.Id)
+		if err != nil {
+			return fail(nil, 0)
+		}
+		if res.JSON200 == nil {
+			return fail(res.ApplicationproblemJSONDefault, res.StatusCode())
+		}
+		if bools["json"] {
+			return printJSON(stdout, res.JSON200)
+		}
+		fmt.Fprint(stdout, workItemText(*res.JSON200))
 		return exitOK
 	case "export":
 		format := flags["format"]
@@ -406,5 +454,64 @@ func workItemText(w api.WorkItemPacket) string {
 		sb.WriteString("\n")
 	}
 	sb.WriteString("When the build is done, verify it with speccy verify <doc path> --work-item " + w.Bundle + "/" + it.Id + ".\n")
+	return sb.String()
+}
+
+// summaryText prints the change summary: what a push creates and changes now.
+func summaryText(s api.ChangeSummary) string {
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "Push to %s.\n", s.Where)
+	if s.Project != nil {
+		if s.Project.New {
+			fmt.Fprintf(&sb, "New project: %s\n", s.Project.Name)
+		} else {
+			fmt.Fprintf(&sb, "Project: %s\n", s.Project.Name)
+		}
+	}
+	for _, m := range s.Milestones {
+		fmt.Fprintf(&sb, "Milestone: %s\n", m.Title)
+	}
+	for _, is := range s.Issues {
+		where := ""
+		if is.Team != nil {
+			where = is.Team.Key
+		} else if is.Repo != nil {
+			where = *is.Repo
+		}
+		fmt.Fprintf(&sb, "New issue %s  %-14s %s", is.Item, where, is.Title)
+		if len(is.Labels) > 0 {
+			fmt.Fprintf(&sb, "  [%s]", strings.Join(is.Labels, ", "))
+		}
+		if is.Delegate != nil {
+			fmt.Fprintf(&sb, "  delegate %s", *is.Delegate)
+		} else if is.Assignee != nil {
+			fmt.Fprintf(&sb, "  assignee %s", *is.Assignee)
+		}
+		sb.WriteString("\n")
+		for _, n := range is.Notes {
+			fmt.Fprintf(&sb, "    %s\n", n)
+		}
+	}
+	for _, r := range s.Relations {
+		fmt.Fprintf(&sb, "Blocking: %s blocks %s\n", r.Blocker, r.Blocked)
+	}
+	for _, x := range s.Rewrites {
+		fmt.Fprintf(&sb, "Rewrite %s (%s): %s\n", x.Key, x.Item, strings.Join(x.Changed, " "))
+	}
+	for _, x := range s.Comments {
+		fmt.Fprintf(&sb, "Comment on %s (%s): %s\n", x.Key, x.Item, strings.Join(x.Changed, " "))
+	}
+	for _, x := range s.Cancels {
+		fmt.Fprintf(&sb, "Can cancel %s (%s): it left the doc. Pass --cancel %s.\n", x.Key, x.Item, x.Item)
+	}
+	if len(s.SiteLabels) > 0 {
+		fmt.Fprintf(&sb, "New site labels: %s\n", strings.Join(s.SiteLabels, ", "))
+	}
+	for _, b := range s.Blocking {
+		fmt.Fprintf(&sb, "Blocked: %s\n", b)
+	}
+	if s.Nothing && len(s.Cancels) == 0 {
+		sb.WriteString("The push would change nothing.\n")
+	}
 	return sb.String()
 }

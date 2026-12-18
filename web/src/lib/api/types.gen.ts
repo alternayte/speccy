@@ -10,6 +10,16 @@ export type ClientOptions = {
 export type Breakdown = {
     id: string;
     doc_id: string;
+    target?: BreakdownTarget;
+    /**
+     * The doc's size, which sets the item count range.
+     */
+    size: 'feature' | 'app' | 'initiative';
+    item_range: ItemRange;
+    /**
+     * When Speccy last read the pushed issues back from the tracker.
+     */
+    tracker_read_at?: string;
     bundle: string;
     title: string;
     /**
@@ -60,6 +70,78 @@ export type Breakdown = {
     updated_at: string;
 };
 
+/**
+ * Where the breakdown goes. A Linear site with a new or an existing project, or GitHub Issues.
+ */
+export type BreakdownTarget = {
+    tracker: 'linear' | 'github';
+    /**
+     * The Linear site's name, or GitHub Issues.
+     */
+    name: string;
+    site_id?: string;
+    /**
+     * The existing Linear project the person picked, or the project a push created.
+     */
+    project_id?: string;
+    project_name?: string;
+    project_url?: string;
+    /**
+     * The push creates a new project named after the doc.
+     */
+    new_project?: boolean;
+};
+
+export type ItemRange = {
+    min: number;
+    max: number;
+};
+
+export type TeamRef = {
+    id: string;
+    key: string;
+    name: string;
+};
+
+export type WorkItemLabel = {
+    /**
+     * The tracker's label ID. A GitHub label's name.
+     */
+    id: string;
+    name: string;
+    /**
+     * The doc sentence that gives the reason for a suggested label.
+     */
+    quote?: string;
+    heading_path?: Array<string>;
+    /**
+     * The proposal suggested it, with a quote.
+     */
+    suggested: boolean;
+    /**
+     * A site label every pushed issue gets. The Linear site settings change it.
+     */
+    locked: boolean;
+};
+
+/**
+ * When the item can start, from the dependency graph. after lists the items it waits for that are not done.
+ */
+export type ItemStart = {
+    now: boolean;
+    after: Array<string>;
+};
+
+export type TrackerState = {
+    state: string;
+    /**
+     * Linear's state type (triage, backlog, unstarted, started, completed, canceled), or open, started or closed on GitHub.
+     */
+    state_type: string;
+    assignee?: string;
+    delegate?: string;
+};
+
 export type BreakdownEpic = {
     id: string;
     title: string;
@@ -69,6 +151,25 @@ export type BreakdownEpic = {
 
 export type WorkItem = {
     id: string;
+    /**
+     * The labels the push sets - site labels first, then the suggested and the added ones.
+     */
+    labels: Array<WorkItemLabel>;
+    team?: TeamRef;
+    start: ItemStart;
+    /**
+     * The item is pushed, and every trace ID it built left the doc.
+     */
+    removed: boolean;
+    /**
+     * A push canceled the item's issue after it left the doc.
+     */
+    canceled: boolean;
+    tracker_state?: TrackerState;
+    /**
+     * One line an agent session runs to build the item.
+     */
+    prompt: string;
     /**
      * bundle/item, which get_work_item takes.
      */
@@ -128,7 +229,7 @@ export type AssigneeList = {
 };
 
 export type PushedIssue = {
-    tracker: 'linear' | 'jira' | 'github';
+    tracker: 'linear' | 'github';
     key: string;
     url: string;
     handoff_id: string;
@@ -176,6 +277,11 @@ export type BreakdownCoverage = {
 
 export type ProposeBreakdownRequest = {
     /**
+     * Where the breakdown goes, so the proposal suggests that tracker's labels. With none, the bundle's last target, else the only one there is.
+     */
+    tracker?: 'linear' | 'github';
+    site_id?: string;
+    /**
      * Propose it from a doc that is not Build Ready. The breakdown stores the verdict.
      */
     acknowledged?: boolean;
@@ -199,11 +305,19 @@ export type BreakdownEdit = {
 };
 
 /**
- * One edit. split moves trace_ids of item to a new item. merge moves item into into. move_trace moves trace_id from one item to another ("" is no item). reorder puts item before before ("" is the end). set_dependencies, set_assignee, set_epic_default, set_note, set_title (of item, or of epic), set_repos and move_item (to epic) set one field. add_epic adds an epic with title. remove_item removes an item with no trace ID. cover says trace_id needs no item, with answer and reason; uncover takes that back.
+ * One edit. set_target sets where the breakdown goes (tracker, site, project: an existing Linear project ID, or empty for a new one). add_label adds an existing label to item; remove_label removes label_id from item, and a removed suggestion stays removed. split moves trace_ids of item to a new item. merge moves item into into. move_trace moves trace_id from one item to another ("" is no item). reorder puts item before before ("" is the end). set_dependencies, set_assignee, set_epic_default, set_note, set_title (of item, or of epic), set_repos and move_item (to epic) set one field. add_epic adds an epic with title. remove_item removes an item with no trace ID. cover says trace_id needs no item, with answer and reason; uncover takes that back.
  *
  */
 export type BreakdownOp = {
-    op: 'split' | 'merge' | 'move_trace' | 'reorder' | 'set_dependencies' | 'set_assignee' | 'set_epic_default' | 'set_note' | 'set_title' | 'set_repos' | 'move_item' | 'add_epic' | 'rename_epic' | 'remove_item' | 'cover' | 'uncover';
+    op: 'split' | 'merge' | 'move_trace' | 'reorder' | 'set_dependencies' | 'set_assignee' | 'set_epic_default' | 'set_note' | 'set_title' | 'set_repos' | 'move_item' | 'add_epic' | 'rename_epic' | 'remove_item' | 'cover' | 'uncover' | 'set_target' | 'add_label' | 'remove_label';
+    tracker?: 'linear' | 'github';
+    site?: string;
+    project?: string;
+    label?: {
+        id: string;
+        name: string;
+    };
+    label_id?: string;
     item?: string;
     into?: string;
     before?: string;
@@ -221,20 +335,14 @@ export type BreakdownOp = {
     reason?: string;
 };
 
-export type TrackerList = {
-    items: Array<Tracker>;
+export type TargetList = {
+    items: Array<Target>;
 };
 
-export type Tracker = {
-    kind: 'linear' | 'jira' | 'github';
+export type Target = {
+    tracker: 'linear' | 'github';
+    site_id?: string;
     name: string;
-    /**
-     * The host of a Jira site.
-     */
-    host?: string;
-    /**
-     * Speccy holds a connection or a credential for this tracker.
-     */
     ready: boolean;
     /**
      * What is missing when it is not ready.
@@ -242,13 +350,152 @@ export type Tracker = {
     reason?: string;
 };
 
+export type LabelList = {
+    items: Array<{
+        id: string;
+        name: string;
+        /**
+         * The label group it sits in.
+         */
+        group?: string;
+        /**
+         * Its group allows one label per issue.
+         */
+        single: boolean;
+    }>;
+};
+
+export type ProjectList = {
+    items: Array<{
+        id: string;
+        name: string;
+        url: string;
+    }>;
+};
+
+/**
+ * What a push creates and changes in the tracker now.
+ */
+export type ChangeSummary = {
+    tracker: 'linear' | 'github';
+    /**
+     * The Linear site's name, or GitHub Issues.
+     */
+    where: string;
+    project?: {
+        name: string;
+        url?: string;
+        new: boolean;
+    };
+    /**
+     * On GitHub, the repo that holds the epics' parent issues.
+     */
+    parent_repo?: string;
+    milestones: Array<{
+        epic: string;
+        title: string;
+    }>;
+    /**
+     * The issues the push creates, in dependency order.
+     */
+    issues: Array<{
+        item: string;
+        title: string;
+        team?: TeamRef;
+        repo?: string;
+        milestone?: string;
+        labels: Array<string>;
+        assignee?: string;
+        delegate?: string;
+        /**
+         * What the person must know, such as a repo that maps to no team.
+         */
+        notes: Array<string>;
+    }>;
+    relations: Array<{
+        blocker: string;
+        blocked: string;
+    }>;
+    /**
+     * Unstarted issues whose text the push rewrites from the doc's newer version.
+     */
+    rewrites: Array<SummaryIssue>;
+    /**
+     * Started issues that get a comment naming the criteria that changed.
+     */
+    comments: Array<SummaryIssue>;
+    /**
+     * Pushed items that left the doc. The push cancels the ones the caller names.
+     */
+    cancels: Array<SummaryIssue>;
+    /**
+     * Site labels the push creates because the Linear workspace lacks them.
+     */
+    site_labels: Array<string>;
+    /**
+     * Why the push cannot run now. Empty when it can.
+     */
+    blocking: Array<string>;
+    /**
+     * The push would change nothing.
+     */
+    nothing: boolean;
+};
+
+export type SummaryIssue = {
+    item: string;
+    title: string;
+    key: string;
+    changed: Array<string>;
+};
+
+export type LinearSite = {
+    id: string;
+    /**
+     * The Linear workspace's name.
+     */
+    name: string;
+    url_key: string;
+    key_last4: string;
+    default_team?: TeamRef;
+    team_map: Array<{
+        repo: string;
+        team: TeamRef;
+    }>;
+    site_labels: Array<string>;
+    created_at: string;
+};
+
+export type LinearSiteInput = {
+    /**
+     * A personal API key of the Linear workspace. Required when the site is new.
+     */
+    api_key?: string;
+    default_team_id?: string;
+    team_map?: Array<{
+        /**
+         * A repo as owner/name.
+         */
+        repo: string;
+        team_id: string;
+    }>;
+    site_labels?: Array<string>;
+};
+
+export type LinearSiteTeams = {
+    teams: Array<TeamRef>;
+    /**
+     * The workspace labels, for the site labels.
+     */
+    labels: Array<string>;
+};
+
 export type PushBreakdownRequest = {
     based_on: number;
-    tracker: 'linear' | 'jira' | 'github';
     /**
-     * The Linear team, the Jira project URL, or the GitHub repo as owner/name.
+     * The removed items whose issues the push cancels.
      */
-    target: string;
+    cancel?: Array<string>;
     /**
      * Push from a doc that is not Build Ready. The handoff stores the verdict.
      */
@@ -256,6 +503,10 @@ export type PushBreakdownRequest = {
 };
 
 export type PushResult = {
+    /**
+     * One sentence for each kind of change the push made.
+     */
+    done: Array<string>;
     /**
      * The handoff the push recorded, with the label breakdown. Empty when nothing was new.
      */
@@ -2917,6 +3168,10 @@ export type BundleList = {
  * One breakdown proposal that a job makes.
  */
 export type BreakdownProposal = {
+    /**
+     * A new breakdown, or a new label suggestion for the existing one.
+     */
+    kind?: 'breakdown' | 'labels';
     id: string;
     status: 'queued' | 'running' | 'complete' | 'failed';
     /**
@@ -3330,6 +3585,8 @@ export type WaiverId = string;
 export type ProfileKey = string;
 
 export type BundleId = string;
+
+export type SiteId = string;
 
 /**
  * The ID of one spec doc.
@@ -3785,7 +4042,7 @@ export type CheckBreakdownReadersResponses = {
 
 export type CheckBreakdownReadersResponse = CheckBreakdownReadersResponses[keyof CheckBreakdownReadersResponses];
 
-export type ListBreakdownTrackersData = {
+export type ListBreakdownTargetsData = {
     body?: never;
     path: {
         /**
@@ -3794,26 +4051,26 @@ export type ListBreakdownTrackersData = {
         docId: string;
     };
     query?: never;
-    url: '/docs/{docId}/breakdown/trackers';
+    url: '/docs/{docId}/breakdown/targets';
 };
 
-export type ListBreakdownTrackersErrors = {
+export type ListBreakdownTargetsErrors = {
     /**
      * An error.
      */
     default: Problem;
 };
 
-export type ListBreakdownTrackersError = ListBreakdownTrackersErrors[keyof ListBreakdownTrackersErrors];
+export type ListBreakdownTargetsError = ListBreakdownTargetsErrors[keyof ListBreakdownTargetsErrors];
 
-export type ListBreakdownTrackersResponses = {
+export type ListBreakdownTargetsResponses = {
     /**
-     * The trackers.
+     * The targets.
      */
-    200: TrackerList;
+    200: TargetList;
 };
 
-export type ListBreakdownTrackersResponse = ListBreakdownTrackersResponses[keyof ListBreakdownTrackersResponses];
+export type ListBreakdownTargetsResponse = ListBreakdownTargetsResponses[keyof ListBreakdownTargetsResponses];
 
 export type ListBreakdownAssigneesData = {
     body?: never;
@@ -3823,13 +4080,12 @@ export type ListBreakdownAssigneesData = {
          */
         docId: string;
     };
-    query: {
-        tracker: 'linear' | 'jira' | 'github';
-        /**
-         * The Linear team, the Jira project URL, or the GitHub repo.
-         */
-        target: string;
+    query?: {
         query?: string;
+        /**
+         * The work item, for GitHub, whose repo lists the assignees.
+         */
+        item?: string;
     };
     url: '/docs/{docId}/breakdown/assignees';
 };
@@ -3851,6 +4107,188 @@ export type ListBreakdownAssigneesResponses = {
 };
 
 export type ListBreakdownAssigneesResponse = ListBreakdownAssigneesResponses[keyof ListBreakdownAssigneesResponses];
+
+export type ListBreakdownLabelsData = {
+    body?: never;
+    path: {
+        /**
+         * The ID of one spec doc.
+         */
+        docId: string;
+    };
+    query: {
+        item: string;
+    };
+    url: '/docs/{docId}/breakdown/labels';
+};
+
+export type ListBreakdownLabelsErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type ListBreakdownLabelsError = ListBreakdownLabelsErrors[keyof ListBreakdownLabelsErrors];
+
+export type ListBreakdownLabelsResponses = {
+    /**
+     * The labels.
+     */
+    200: LabelList;
+};
+
+export type ListBreakdownLabelsResponse = ListBreakdownLabelsResponses[keyof ListBreakdownLabelsResponses];
+
+export type SuggestBreakdownLabelsData = {
+    body?: never;
+    path: {
+        /**
+         * The ID of one spec doc.
+         */
+        docId: string;
+    };
+    query?: never;
+    url: '/docs/{docId}/breakdown/labels';
+};
+
+export type SuggestBreakdownLabelsErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type SuggestBreakdownLabelsError = SuggestBreakdownLabelsErrors[keyof SuggestBreakdownLabelsErrors];
+
+export type SuggestBreakdownLabelsResponses = {
+    /**
+     * The job, queued.
+     */
+    202: BreakdownProposal;
+};
+
+export type SuggestBreakdownLabelsResponse = SuggestBreakdownLabelsResponses[keyof SuggestBreakdownLabelsResponses];
+
+export type ListBreakdownProjectsData = {
+    body?: never;
+    path: {
+        /**
+         * The ID of one spec doc.
+         */
+        docId: string;
+    };
+    query?: never;
+    url: '/docs/{docId}/breakdown/projects';
+};
+
+export type ListBreakdownProjectsErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type ListBreakdownProjectsError = ListBreakdownProjectsErrors[keyof ListBreakdownProjectsErrors];
+
+export type ListBreakdownProjectsResponses = {
+    /**
+     * The projects.
+     */
+    200: ProjectList;
+};
+
+export type ListBreakdownProjectsResponse = ListBreakdownProjectsResponses[keyof ListBreakdownProjectsResponses];
+
+export type GetBreakdownPlanData = {
+    body?: never;
+    path: {
+        /**
+         * The ID of one spec doc.
+         */
+        docId: string;
+    };
+    query?: never;
+    url: '/docs/{docId}/breakdown/plan';
+};
+
+export type GetBreakdownPlanErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type GetBreakdownPlanError = GetBreakdownPlanErrors[keyof GetBreakdownPlanErrors];
+
+export type GetBreakdownPlanResponses = {
+    /**
+     * The change summary.
+     */
+    200: ChangeSummary;
+};
+
+export type GetBreakdownPlanResponse = GetBreakdownPlanResponses[keyof GetBreakdownPlanResponses];
+
+export type ReadBreakdownTrackerData = {
+    body?: never;
+    path: {
+        /**
+         * The ID of one spec doc.
+         */
+        docId: string;
+    };
+    query?: never;
+    url: '/docs/{docId}/breakdown/tracker';
+};
+
+export type ReadBreakdownTrackerErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type ReadBreakdownTrackerError = ReadBreakdownTrackerErrors[keyof ReadBreakdownTrackerErrors];
+
+export type ReadBreakdownTrackerResponses = {
+    /**
+     * The breakdown with the tracker's state.
+     */
+    200: Breakdown;
+};
+
+export type ReadBreakdownTrackerResponse = ReadBreakdownTrackerResponses[keyof ReadBreakdownTrackerResponses];
+
+export type TakeWorkItemData = {
+    body?: never;
+    path: {
+        /**
+         * The ID of one spec doc.
+         */
+        docId: string;
+    };
+    query?: never;
+    url: '/docs/{docId}/breakdown/take';
+};
+
+export type TakeWorkItemErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type TakeWorkItemError = TakeWorkItemErrors[keyof TakeWorkItemErrors];
+
+export type TakeWorkItemResponses = {
+    /**
+     * The work item packet of the item taken.
+     */
+    200: WorkItemPacket;
+};
+
+export type TakeWorkItemResponse = TakeWorkItemResponses[keyof TakeWorkItemResponses];
 
 export type PushBreakdownData = {
     body: PushBreakdownRequest;
@@ -3891,7 +4329,7 @@ export type ExportBreakdownData = {
         docId: string;
     };
     query: {
-        format: 'markdown' | 'csv';
+        format: 'markdown' | 'csv' | 'jira';
     };
     url: '/docs/{docId}/breakdown/export';
 };
@@ -5569,6 +6007,139 @@ export type UpdateMcpConnectionResponses = {
 };
 
 export type UpdateMcpConnectionResponse = UpdateMcpConnectionResponses[keyof UpdateMcpConnectionResponses];
+
+export type ListLinearSitesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/linear-sites';
+};
+
+export type ListLinearSitesErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type ListLinearSitesError = ListLinearSitesErrors[keyof ListLinearSitesErrors];
+
+export type ListLinearSitesResponses = {
+    /**
+     * The sites.
+     */
+    200: {
+        items: Array<LinearSite>;
+    };
+};
+
+export type ListLinearSitesResponse = ListLinearSitesResponses[keyof ListLinearSitesResponses];
+
+export type CreateLinearSiteData = {
+    body: LinearSiteInput;
+    path?: never;
+    query?: never;
+    url: '/admin/linear-sites';
+};
+
+export type CreateLinearSiteErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type CreateLinearSiteError = CreateLinearSiteErrors[keyof CreateLinearSiteErrors];
+
+export type CreateLinearSiteResponses = {
+    /**
+     * The site.
+     */
+    201: LinearSite;
+};
+
+export type CreateLinearSiteResponse = CreateLinearSiteResponses[keyof CreateLinearSiteResponses];
+
+export type DeleteLinearSiteData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/admin/linear-sites/{siteId}';
+};
+
+export type DeleteLinearSiteErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type DeleteLinearSiteError = DeleteLinearSiteErrors[keyof DeleteLinearSiteErrors];
+
+export type DeleteLinearSiteResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteLinearSiteResponse = DeleteLinearSiteResponses[keyof DeleteLinearSiteResponses];
+
+export type UpdateLinearSiteData = {
+    body: LinearSiteInput;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/admin/linear-sites/{siteId}';
+};
+
+export type UpdateLinearSiteErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type UpdateLinearSiteError = UpdateLinearSiteErrors[keyof UpdateLinearSiteErrors];
+
+export type UpdateLinearSiteResponses = {
+    /**
+     * The site.
+     */
+    200: LinearSite;
+};
+
+export type UpdateLinearSiteResponse = UpdateLinearSiteResponses[keyof UpdateLinearSiteResponses];
+
+export type ListLinearSiteTeamsData = {
+    body?: never;
+    path: {
+        siteId: string;
+    };
+    query?: never;
+    url: '/admin/linear-sites/{siteId}/teams';
+};
+
+export type ListLinearSiteTeamsErrors = {
+    /**
+     * An error.
+     */
+    default: Problem;
+};
+
+export type ListLinearSiteTeamsError = ListLinearSiteTeamsErrors[keyof ListLinearSiteTeamsErrors];
+
+export type ListLinearSiteTeamsResponses = {
+    /**
+     * The teams and labels.
+     */
+    200: LinearSiteTeams;
+};
+
+export type ListLinearSiteTeamsResponse = ListLinearSiteTeamsResponses[keyof ListLinearSiteTeamsResponses];
 
 export type ListUrlConnectorsData = {
     body?: never;

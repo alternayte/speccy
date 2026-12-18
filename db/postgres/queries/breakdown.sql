@@ -22,10 +22,11 @@ DELETE FROM breakdown WHERE spec_doc_id = sqlc.arg(spec_doc_id);
 
 -- name: InsertBreakdownIssue :exec
 INSERT INTO breakdown_issue (id, workspace_id, spec_doc_id, breakdown_id, kind, item_id, tracker, issue_key, issue_url,
-                             issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at)
+                             issue_ref, version_id, handoff_id, trace_ids, pushed_by, created_at, criteria, body_hash, team_id)
 VALUES (sqlc.arg(id), sqlc.arg(workspace_id), sqlc.arg(spec_doc_id), sqlc.arg(breakdown_id), sqlc.arg(kind),
         sqlc.arg(item_id), sqlc.arg(tracker), sqlc.arg(issue_key), sqlc.arg(issue_url), sqlc.arg(issue_ref),
-        sqlc.arg(version_id), sqlc.arg(handoff_id), sqlc.arg(trace_ids), sqlc.arg(pushed_by), sqlc.arg(created_at));
+        sqlc.arg(version_id), sqlc.arg(handoff_id), sqlc.arg(trace_ids), sqlc.arg(pushed_by), sqlc.arg(created_at),
+        sqlc.arg(criteria), sqlc.arg(body_hash), sqlc.arg(team_id));
 
 -- name: ListBreakdownIssues :many
 SELECT * FROM breakdown_issue WHERE breakdown_id = sqlc.arg(breakdown_id) ORDER BY created_at, item_id;
@@ -42,8 +43,8 @@ DELETE FROM breakdown_issue WHERE spec_doc_id = sqlc.arg(spec_doc_id);
 SELECT * FROM breakdown_issue WHERE spec_doc_id = sqlc.arg(spec_doc_id) ORDER BY created_at, item_id;
 
 -- name: InsertBreakdownProposal :exec
-INSERT INTO breakdown_proposal (id, workspace_id, spec_doc_id, status, acknowledged, created_by, created_at)
-VALUES (sqlc.arg(id), sqlc.arg(workspace_id), sqlc.arg(spec_doc_id), 'queued', sqlc.arg(acknowledged), sqlc.arg(created_by), sqlc.arg(created_at));
+INSERT INTO breakdown_proposal (id, workspace_id, spec_doc_id, status, acknowledged, created_by, created_at, kind)
+VALUES (sqlc.arg(id), sqlc.arg(workspace_id), sqlc.arg(spec_doc_id), 'queued', sqlc.arg(acknowledged), sqlc.arg(created_by), sqlc.arg(created_at), sqlc.arg(kind));
 
 -- name: GetBreakdownProposal :one
 SELECT * FROM breakdown_proposal WHERE workspace_id = sqlc.arg(workspace_id) AND id = sqlc.arg(id);
@@ -61,3 +62,51 @@ WHERE id = sqlc.arg(id);
 
 -- name: DeleteBreakdownProposalsBefore :exec
 DELETE FROM breakdown_proposal WHERE workspace_id = sqlc.arg(workspace_id) AND created_at < sqlc.arg(before);
+
+-- name: LockBreakdownPush :execrows
+-- A push holds the breakdown; a hold older than cutoff is from a push that died.
+UPDATE breakdown SET push_started_at = sqlc.arg(now)
+WHERE id = sqlc.arg(id) AND (push_started_at IS NULL OR push_started_at < sqlc.arg(cutoff));
+
+-- name: UnlockBreakdownPush :exec
+UPDATE breakdown SET push_started_at = NULL WHERE id = sqlc.arg(id);
+
+-- name: UpdateBreakdownIssueText :exec
+-- A sync rewrote the issue's text from a newer doc version.
+UPDATE breakdown_issue SET criteria = sqlc.arg(criteria), body_hash = sqlc.arg(body_hash), version_id = sqlc.arg(version_id),
+    trace_ids = sqlc.arg(trace_ids)
+WHERE id = sqlc.arg(id);
+
+-- name: ExpireBreakdownTake :exec
+-- A claim older than cutoff no longer holds the item.
+DELETE FROM breakdown_take WHERE breakdown_id = sqlc.arg(breakdown_id) AND item_id = sqlc.arg(item_id) AND taken_at < sqlc.arg(cutoff);
+
+-- name: TakeBreakdownItem :execrows
+-- A claim succeeds when no claim holds the item.
+INSERT INTO breakdown_take (breakdown_id, item_id, taken_by, taken_at)
+VALUES (sqlc.arg(breakdown_id), sqlc.arg(item_id), sqlc.arg(taken_by), sqlc.arg(taken_at))
+ON CONFLICT (breakdown_id, item_id) DO NOTHING;
+
+-- name: ListBreakdownTakes :many
+SELECT * FROM breakdown_take WHERE breakdown_id = sqlc.arg(breakdown_id) AND taken_at >= sqlc.arg(since);
+
+-- name: ListLinearSites :many
+SELECT * FROM linear_site WHERE workspace_id = sqlc.arg(workspace_id) ORDER BY name, id;
+
+-- name: GetLinearSite :one
+SELECT * FROM linear_site WHERE workspace_id = sqlc.arg(workspace_id) AND id = sqlc.arg(id);
+
+-- name: InsertLinearSite :exec
+INSERT INTO linear_site (id, workspace_id, org_id, name, url_key, key_encrypted, key_last4, default_team, team_map,
+                         site_labels, created_at)
+VALUES (sqlc.arg(id), sqlc.arg(workspace_id), sqlc.arg(org_id), sqlc.arg(name), sqlc.arg(url_key), sqlc.arg(key_encrypted),
+        sqlc.arg(key_last4), sqlc.arg(default_team), sqlc.arg(team_map), sqlc.arg(site_labels), sqlc.arg(created_at));
+
+-- name: UpdateLinearSite :exec
+UPDATE linear_site SET name = sqlc.arg(name), url_key = sqlc.arg(url_key), key_encrypted = sqlc.arg(key_encrypted),
+    key_last4 = sqlc.arg(key_last4), default_team = sqlc.arg(default_team), team_map = sqlc.arg(team_map),
+    site_labels = sqlc.arg(site_labels)
+WHERE workspace_id = sqlc.arg(workspace_id) AND id = sqlc.arg(id);
+
+-- name: DeleteLinearSite :exec
+DELETE FROM linear_site WHERE workspace_id = sqlc.arg(workspace_id) AND id = sqlc.arg(id);

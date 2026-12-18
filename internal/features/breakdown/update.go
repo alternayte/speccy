@@ -84,11 +84,15 @@ func (a *API) UpdateToVersion(ctx context.Context, docID uuid.UUID, basedOn int6
 	if err != nil {
 		return Stored{}, err
 	}
-	return a.edit(ctx, b.ID, basedOn, func(s *Stored, _ store.Querier) error {
+	return a.edit(ctx, b.ID, basedOn, func(s *Stored, q store.Querier) error {
 		if s.Row.VersionID == b.CurrentVersionID.UUID {
 			return kernel.Invalid("breakdown_current", "The breakdown already quotes the doc's current version.")
 		}
-		reQuote(&s.Body, d)
+		rows, err := q.ListBreakdownIssues(ctx, s.Row.ID)
+		if err != nil {
+			return err
+		}
+		reQuote(&s.Body, d, pushedSet(rows))
 		s.Row.VersionID = b.CurrentVersionID.UUID
 		s.Row.Verdict = result
 		s.Row.Acknowledged = ack && result != "build_ready"
@@ -96,8 +100,10 @@ func (a *API) UpdateToVersion(ctx context.Context, docID uuid.UUID, basedOn int6
 	})
 }
 
-// reQuote moves body to the text of d, as UpdateToVersion describes.
-func reQuote(body *Body, d docText) {
+// reQuote moves body to the text of d, as UpdateToVersion describes. A pushed item whose trace
+// IDs all left the doc is removed from the doc, not an orphan: its issue exists, and the next
+// push offers to cancel it.
+func reQuote(body *Body, d docText, pushed map[string]bool) {
 	why := changes(*body, d)
 	fresh := newTraceIDs(*body, d)
 	defs := map[string]lint.Definition{}
@@ -111,6 +117,7 @@ func reQuote(body *Body, d docText) {
 	for i := range body.Items {
 		it := &body.Items[i]
 		before := hashItem(*it)
+		had := len(it.TraceIDs)
 		it.TraceIDs = slices.DeleteFunc(it.TraceIDs, func(t string) bool { _, ok := defs[t]; return !ok })
 		var crit []Criterion
 		for _, c := range it.Criteria {
@@ -134,6 +141,9 @@ func reQuote(body *Body, d docText) {
 		if len(it.HeadingPath) > 0 && sectionGone(d, it.HeadingPath) {
 			why[it.ID] = append(why[it.ID], fmt.Sprintf("The section %q is gone from the doc.", strings.Join(it.HeadingPath, " > ")))
 			it.HeadingPath = nil
+		}
+		if pushed[it.ID] && had > 0 && len(it.TraceIDs) == 0 {
+			it.Removed = true
 		}
 		it.Changed = why[it.ID]
 		if it.Readers != nil && hashItem(*it) != before {
@@ -206,19 +216,4 @@ func short(s string) string {
 		return string(r[:77]) + "..."
 	}
 	return s
-}
-
-// pushedItems are the IDs of the items and the epics a push made an issue for.
-func (a *API) pushedItems(ctx context.Context, q store.Querier, breakdownID uuid.UUID) (map[string]bool, error) {
-	rows, err := q.ListBreakdownIssues(ctx, breakdownID)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]bool{}
-	for _, r := range rows {
-		if r.Kind == "item" {
-			out[r.ItemID] = true
-		}
-	}
-	return out, nil
 }

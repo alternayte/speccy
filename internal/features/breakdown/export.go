@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -64,8 +66,10 @@ func (a *API) Export(ctx context.Context, docID uuid.UUID, format string) ([]byt
 		}
 		w.Flush()
 		return buf.Bytes(), w.Error()
+	case "jira":
+		return a.jiraCSV(v, sum)
 	}
-	return nil, kernel.Invalid("bad_format", "The format must be markdown or csv.")
+	return nil, kernel.Invalid("bad_format", "The format must be markdown, csv or jira.")
 }
 
 func (a *API) exportBlock(v View, verdict string, it Item) Block {
@@ -80,4 +84,96 @@ func depTitles(b Body, it Item) string {
 		out = append(out, title(b, d))
 	}
 	return strings.Join(out, ", ")
+}
+
+// jiraCSV writes the breakdown for Jira's CSV importer: one row per epic and per item, an Issue
+// Id per row, Parent naming the epic's Issue Id, and Blocks naming the Issue Id of each item
+// that waits for this one. Jira resolves these IDs within one import. Columns that repeat, such
+// as Labels and Blocks, map to one field each in the import's Map Fields step.
+func (a *API) jiraCSV(v View, verdict string) ([]byte, error) {
+	var live []Item
+	for _, it := range v.Body.Items {
+		if it.live() {
+			live = append(live, it)
+		}
+	}
+	ids := map[string]int{}
+	n := 0
+	for _, e := range v.Body.Epics {
+		n++
+		ids["epic:"+e.ID] = n
+	}
+	for _, it := range live {
+		n++
+		ids["item:"+it.ID] = n
+	}
+	blocks := map[string][]int{}
+	maxBlocks, maxLabels := 0, 0
+	for _, it := range live {
+		for _, d := range it.DependsOn {
+			if _, ok := ids["item:"+d]; ok {
+				blocks[d] = append(blocks[d], ids["item:"+it.ID])
+				maxBlocks = max(maxBlocks, len(blocks[d]))
+			}
+		}
+		maxLabels = max(maxLabels, len(jiraLabels(it)))
+	}
+	head := []string{"Issue Id", "Parent", "Issue Type", "Summary", "Description"}
+	for range maxLabels {
+		head = append(head, "Labels")
+	}
+	for range maxBlocks {
+		head = append(head, "Blocks")
+	}
+	var buf bytes.Buffer
+	w := csv.NewWriter(&buf)
+	_ = w.Write(head)
+	pad := func(row []string, vals []string, width int) []string {
+		for i := range width {
+			if i < len(vals) {
+				row = append(row, vals[i])
+			} else {
+				row = append(row, "")
+			}
+		}
+		return row
+	}
+	for _, e := range v.Body.Epics {
+		if !slices.ContainsFunc(live, func(it Item) bool { return it.Epic == e.ID }) {
+			continue
+		}
+		blk := a.block(v, uuid.Nil, verdict, nil, "")
+		row := []string{strconv.Itoa(ids["epic:"+e.ID]), "", "Epic", e.Title, epicBody(e, live, blk)}
+		row = pad(row, nil, maxLabels)
+		row = pad(row, nil, maxBlocks)
+		_ = w.Write(row)
+	}
+	for _, it := range live {
+		epic := ""
+		parent := ""
+		if e := v.Body.epic(it.Epic); e != nil {
+			epic = e.Title
+			parent = strconv.Itoa(ids["epic:"+e.ID])
+		}
+		row := []string{strconv.Itoa(ids["item:"+it.ID]), parent, "Task", it.Title,
+			issueBody(it, itemAnswers(v.Answers, it), epic, a.exportBlock(v, verdict, it))}
+		row = pad(row, jiraLabels(it), maxLabels)
+		var bl []string
+		for _, id := range blocks[it.ID] {
+			bl = append(bl, strconv.Itoa(id))
+		}
+		row = pad(row, bl, maxBlocks)
+		_ = w.Write(row)
+	}
+	w.Flush()
+	return buf.Bytes(), w.Error()
+}
+
+// jiraLabels are an item's label names as Jira takes them: a Jira label has no space.
+func jiraLabels(it Item) []string {
+	var out []string
+	for _, l := range it.Labels {
+		out = append(out, strings.Join(strings.Fields(l.Name), "-"))
+	}
+	return out
 }

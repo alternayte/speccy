@@ -42,17 +42,18 @@ type Blob struct {
 }
 
 type Breakdown struct {
-	ID           uuid.UUID
-	WorkspaceID  uuid.UUID
-	SpecDocID    uuid.UUID
-	VersionID    uuid.UUID
-	Verdict      string
-	Acknowledged bool
-	Revision     int64
-	Body         dbtype.JSON
-	CreatedBy    string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID            uuid.UUID
+	WorkspaceID   uuid.UUID
+	SpecDocID     uuid.UUID
+	VersionID     uuid.UUID
+	Verdict       string
+	Acknowledged  bool
+	Revision      int64
+	Body          dbtype.JSON
+	CreatedBy     string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	PushStartedAt sql.NullTime
 }
 
 type BreakdownIssue struct {
@@ -71,6 +72,9 @@ type BreakdownIssue struct {
 	TraceIds    dbtype.JSON
 	PushedBy    string
 	CreatedAt   time.Time
+	Criteria    dbtype.JSON
+	BodyHash    string
+	TeamID      string
 }
 
 type BreakdownProposal struct {
@@ -83,6 +87,14 @@ type BreakdownProposal struct {
 	CreatedBy    string
 	CreatedAt    time.Time
 	FinishedAt   sql.NullTime
+	Kind         string
+}
+
+type BreakdownTake struct {
+	BreakdownID uuid.UUID
+	ItemID      string
+	TakenBy     string
+	TakenAt     time.Time
 }
 
 type Budget struct {
@@ -284,6 +296,20 @@ type Invite struct {
 	UsedAt      sql.NullTime
 	UsedBy      sql.NullString
 	RevokedAt   sql.NullTime
+}
+
+type LinearSite struct {
+	ID           uuid.UUID
+	WorkspaceID  uuid.UUID
+	OrgID        string
+	Name         string
+	UrlKey       string
+	KeyEncrypted []byte
+	KeyLast4     string
+	DefaultTeam  dbtype.JSON
+	TeamMap      dbtype.JSON
+	SiteLabels   dbtype.JSON
+	CreatedAt    time.Time
 }
 
 type Link struct {
